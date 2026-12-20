@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<meta name="build" content="436905dd99be">
+<title>Alarm Bench · Ninebark Health</title>
+<meta name="description" content="Alarm Bench: write the night alarm rules for a glucose sensor and test them on real overnight recordings. Starter School's Glucose Alarm Challenge.">
+<style>
+html,body{height:100%;margin:0;background:#0b1630}
+#app{min-height:100vh}
+/* Alarm Bench · every class starts with ab- (the video template styles many plain class names). Container queries, not media queries. */
+.ab-root{--ab-ff:"Inter","Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;--ab-bg:#0b1630;--ab-panel:#12224a;--ab-panel2:#172b5c;--ab-line:#2a3f78;--ab-ink:#eef2ff;--ab-dim:#a9b6dd;
+  --ab-glu:#7fd8ff;--ab-low:#ff5d6c;--ab-early:#4fe0a0;--ab-late:#ffb23f;--ab-during:#c99bff;--ab-noth:#9aa6c8;--ab-gold:#ffd25a;--ab-silver:#d6deef;--ab-bronze:#e3a06b;
+  container-type:inline-size;font-family:var(--ab-ff);color:var(--ab-ink);background:radial-gradient(1200px 600px at 80% -10%,#1b2f66 0%,var(--ab-bg) 60%);min-height:100%;box-sizing:border-box;padding:0 0 10px;font-size:15px;line-height:1.35}
+.ab-root *{box-sizing:border-box}
+.ab-top{display:flex;align-items:center;gap:16px;padding:12px 20px;border-bottom:1px solid var(--ab-line);background:rgba(8,16,38,.6);flex-wrap:wrap}
+.ab-logo{display:flex;align-items:center;gap:8px;font-size:16px;color:var(--ab-dim)}
+.ab-logo b{color:var(--ab-ink);font-weight:800;letter-spacing:.2px}
+.ab-moon{display:inline-block;width:18px;height:18px;border-radius:50%;box-shadow:inset -5px -2px 0 0 #ffe6a3;transform:rotate(-20deg);flex:none}
+.ab-title{font-weight:800;font-size:20px;letter-spacing:.3px}
+.ab-tabs{display:flex;gap:6px;margin-left:auto}
+.ab-tab{font:600 14px/1 var(--ab-ff);color:var(--ab-dim);background:transparent;border:1px solid var(--ab-line);border-radius:999px;padding:9px 14px;cursor:pointer}
+.ab-tab.ab-cur{background:var(--ab-ink);color:#0b1630;border-color:var(--ab-ink)}
+.ab-units{font-size:12px;color:var(--ab-dim);border:1px dashed var(--ab-line);border-radius:6px;padding:4px 8px}
+.ab-main{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:16px;padding:14px 20px 0}
+.ab-left,.ab-right{min-width:0}
+.ab-chipkey{font-size:12px;color:var(--ab-dim);margin:0 0 6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ab-chips{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.ab-chip{font:600 13px/1.1 var(--ab-ff);color:var(--ab-ink);background:var(--ab-panel);border:1px solid var(--ab-line);border-radius:10px;padding:7px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.ab-chip.ab-cur{background:var(--ab-panel2);border-color:var(--ab-glu);box-shadow:0 0 0 1px var(--ab-glu) inset}
+.ab-cl{white-space:nowrap}
+.ab-cs{display:flex;gap:3px;min-height:12px}
+.ab-cn{font-size:11px;color:var(--ab-dim);font-weight:500;white-space:nowrap}
+.ab-cn.ab-zero{opacity:.55}
+.ab-d{display:inline-flex;align-items:center;justify-content:center;width:12px;height:12px;border-radius:50%;font:900 8.5px/1 var(--ab-ff);font-style:normal;color:#0b1630}
+.ab-d-early{background:var(--ab-early)}.ab-d-late{background:var(--ab-late)}.ab-d-miss{background:var(--ab-low)}.ab-d-none{background:transparent;border:1px solid var(--ab-line)}
+.ab-chartcard{background:var(--ab-panel);border:1px solid var(--ab-line);border-radius:14px;padding:12px 14px}
+.ab-chead{display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap}
+.ab-chead b{font-size:20px}
+.ab-chead span{color:var(--ab-dim);font-size:13px}
+.ab-btn{font:600 14px/1 var(--ab-ff);color:var(--ab-ink);background:var(--ab-panel2);border:1px solid var(--ab-line);border-radius:9px;padding:9px 12px;cursor:pointer}
+.ab-btn:disabled{opacity:.45;cursor:not-allowed}
+.ab-replay{margin-left:auto;background:#1f3b7d;border-color:#3d5db0}
+.ab-chartwrap{position:relative}
+.ab-svg{width:100%;height:auto;aspect-ratio:1000/380;display:block}
+.ab-grid{stroke:#24386c;stroke-width:1}
+.ab-g70{stroke:var(--ab-low);stroke-width:2;stroke-dasharray:7 6}
+.ab-vgrid{stroke:#1c2f5e;stroke-width:1}
+.ab-yl{fill:var(--ab-ink);font:600 13px var(--ab-ff)}
+.ab-yl2{fill:var(--ab-dim);font:500 11px var(--ab-ff)}
+.ab-xl{fill:var(--ab-dim);font:500 12.5px var(--ab-ff)}
+.ab-lowlab{fill:var(--ab-low);font:700 11px var(--ab-ff);letter-spacing:.4px}
+.ab-band{fill:rgba(255,93,108,.22)}
+.ab-bandlab{fill:var(--ab-low);font:800 12px var(--ab-ff);letter-spacing:1px}
+.ab-glow{fill:none;stroke:rgba(127,216,255,.25);stroke-width:9;stroke-linejoin:round;stroke-linecap:round}
+.ab-line{fill:none;stroke:var(--ab-glu);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.ab-dot{fill:#fff;stroke:var(--ab-glu);stroke-width:3}
+.ab-rline{stroke-width:2;stroke-dasharray:3 4;opacity:.8}
+.ab-bell circle{stroke:#0b1630;stroke-width:2}
+.ab-bell path{fill:#0b1630}
+.ab-r-early{color:var(--ab-early)}.ab-r-late{color:var(--ab-late)}.ab-r-during{color:var(--ab-during)}.ab-r-nothing{color:var(--ab-noth)}
+.ab-rline.ab-r-early{stroke:var(--ab-early)}.ab-rline.ab-r-late{stroke:var(--ab-late)}.ab-rline.ab-r-during{stroke:var(--ab-during)}.ab-rline.ab-r-nothing{stroke:var(--ab-noth)}
+.ab-bell.ab-r-early circle{fill:var(--ab-early)}.ab-bell.ab-r-late circle{fill:var(--ab-late)}.ab-bell.ab-r-during circle{fill:var(--ab-during)}.ab-bell.ab-r-nothing circle{fill:var(--ab-noth)}
+.ab-hov{stroke:#fff;stroke-width:1;opacity:.5}
+.ab-hovdot{fill:#fff}
+.ab-tip{fill:#06102a;stroke:#4a64a8;stroke-width:1}
+.ab-tip1{fill:var(--ab-dim);font:600 13px var(--ab-ff)}.ab-tip2{fill:var(--ab-ink);font:700 15px var(--ab-ff)}.ab-tip3{fill:var(--ab-glu);font:600 13px var(--ab-ff)}
+.ab-phone{position:absolute;right:22px;top:46px;width:150px;border-radius:22px;background:#040a1c;border:3px solid #2b3e75;padding:12px 10px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.ab-phone.ab-ringing{border-color:var(--ab-late);box-shadow:0 0 0 6px rgba(255,178,63,.25),0 10px 30px rgba(0,0,0,.45)}
+.ab-pclock{font-size:13px;color:var(--ab-dim)}
+.ab-pread{font-size:34px;font-weight:800;line-height:1.1}
+.ab-pread small{font-size:24px}
+.ab-pmm{font-size:12px;color:var(--ab-dim)}
+.ab-pbzz{margin-top:6px;font-size:11px;font-weight:800;color:#0b1630;background:var(--ab-late);border-radius:8px;padding:4px}
+.ab-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--ab-dim);margin:8px 0 6px}
+.ab-legend span{display:flex;align-items:center;gap:5px}
+.ab-lg{display:inline-block;width:11px;height:11px;border-radius:50%;background:currentColor}
+.ab-lg-band{border-radius:2px;background:rgba(255,93,108,.45)}
+.ab-nightline{font-size:15px;padding:8px 10px;background:#0e1b3d;border-radius:9px;margin-bottom:8px}
+.ab-t-early{color:var(--ab-early)}.ab-t-late{color:var(--ab-late)}.ab-t-miss{color:var(--ab-low)}.ab-t-noth{color:#c9d3f2}
+.ab-rings{font-size:13.5px;max-height:190px;overflow:auto;border-top:1px solid var(--ab-line)}
+.ab-rings.ab-empty{color:var(--ab-dim);padding:8px 2px;border:0}
+.ab-rh,.ab-rr{display:grid;grid-template-columns:100px 110px minmax(0,1fr) minmax(0,1.3fr);gap:8px;padding:6px 2px;border-bottom:1px solid #1c2f5e}
+.ab-rh{color:var(--ab-dim);font-size:12px;font-weight:600}
+.ab-rr small{color:var(--ab-dim)}
+.ab-rr span:last-child{font-weight:700}
+.ab-rtitle{font-weight:800;font-size:17px;margin-bottom:8px}
+.ab-rtitle small{display:block;font-weight:500;font-size:12.5px;color:var(--ab-dim);margin-top:3px}
+.ab-rule{background:var(--ab-panel);border:1px solid var(--ab-line);border-left:5px solid var(--ab-c,#5b7bd5);border-radius:12px;padding:10px 12px;margin-bottom:9px}
+.ab-rule-level{--ab-c:#5aa9ff}.ab-rule-fall{--ab-c:#ff8f5a}.ab-rule-predict{--ab-c:#b98cff}.ab-rule-filter{--ab-c:#5fe0c8}
+.ab-rule.ab-off .ab-rbody{opacity:.5}
+.ab-rhead{display:flex;align-items:center;gap:8px}
+.ab-rnum{width:22px;height:22px;border-radius:50%;background:var(--ab-c);color:#0b1630;font-weight:800;font-size:13px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.ab-rhead b{font-size:15.5px}
+.ab-sw{margin-left:auto;font:800 12px/1 var(--ab-ff);color:var(--ab-dim);background:#0b1630;border:1px solid var(--ab-line);border-radius:999px;padding:4px 10px 4px 4px;display:flex;align-items:center;gap:6px;cursor:pointer}
+.ab-sw span{width:16px;height:16px;border-radius:50%;background:#46598f}
+.ab-sw.ab-on{color:#0b1630;background:var(--ab-early);border-color:var(--ab-early)}
+.ab-sw.ab-on span{background:#0b1630}
+.ab-rbody p{margin:7px 0 5px;font-size:13.5px;color:#d3dbf5}
+.ab-numwrap{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ab-step{width:32px;height:32px;padding:0;font-size:18px;display:inline-flex;align-items:center;justify-content:center}
+.ab-num,.ab-numv{width:64px;height:32px;font:800 17px var(--ab-ff);text-align:center;color:var(--ab-ink);background:#0b1630;border:1px solid #4a64a8;border-radius:8px;display:inline-flex;align-items:center;justify-content:center}
+.ab-num::-webkit-inner-spin-button{opacity:0}
+.ab-unit{font-size:12.5px;color:var(--ab-dim)}
+.ab-reset{width:100%;margin-top:2px;background:transparent}
+.ab-armed{background:var(--ab-late)!important;color:#0b1630!important;border-color:var(--ab-late)!important}
+.ab-totals{display:grid;grid-template-columns:150px repeat(6,minmax(0,1fr));align-items:center;gap:10px;margin:14px 20px 0;padding:12px 16px;background:#0e1b3d;border:1px solid var(--ab-line);border-radius:14px}
+.ab-by{grid-column:1/-1;font-size:12.5px;color:var(--ab-dim);border-top:1px solid #1c2f5e;padding-top:7px}
+.ab-by b{color:var(--ab-ink)}
+.ab-tt{font-weight:800;font-size:15px}
+.ab-tv{display:flex;align-items:center;gap:8px;min-width:0}
+.ab-tv span{font-size:12.5px;color:var(--ab-dim);line-height:1.2}
+.ab-big{font-size:26px;font-weight:800;white-space:nowrap}
+.ab-big small{font-size:14px;color:var(--ab-dim);font-weight:600}
+.ab-new{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;padding:18px 20px 0}
+.ab-new h2{margin:0 0 6px;font-size:26px}
+.ab-new p{margin:0 0 12px;color:#d3dbf5}
+.ab-lines{display:flex;flex-direction:column;gap:6px;font-size:13.5px;color:var(--ab-dim);background:var(--ab-panel);border:1px solid var(--ab-line);border-radius:12px;padding:10px 12px;margin-bottom:14px}
+.ab-lines b{color:var(--ab-ink)}
+.ab-lines span{color:#d3dbf5}
+.ab-lines i,.ab-try i{font-style:normal;font-weight:800;font-size:11.5px;border-radius:6px;padding:2px 6px;margin-right:6px;color:#0b1630;background:#6c7aa3}
+.ab-m-gold{background:var(--ab-gold)!important}.ab-m-silver{background:var(--ab-silver)!important}.ab-m-bronze{background:var(--ab-bronze)!important}
+.ab-lab{display:block;font-weight:700;font-size:13.5px;margin:6px 0 5px}
+.ab-name,.ab-namev{width:100%;max-width:360px;height:40px;font:600 16px var(--ab-ff);color:var(--ab-ink);background:#0b1630;border:1px solid #4a64a8;border-radius:9px;padding:0 12px;display:flex;align-items:center}
+.ab-namev i{color:#6c7aa3}
+.ab-caret{display:inline-block;width:2px;height:20px;background:var(--ab-ink);margin-left:2px}
+.ab-now{margin:12px 0;font-size:13.5px;color:var(--ab-dim)}
+.ab-now b{color:var(--ab-ink)}
+.ab-run{font-size:16px;padding:13px 18px;background:#2f6bff;border-color:#2f6bff}
+.ab-hint{font-size:13px;color:var(--ab-late);margin-top:6px;min-height:16px}
+.ab-tries{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.ab-try{display:grid;grid-template-columns:60px 1fr auto;align-items:center;gap:8px;font:500 14px var(--ab-ff);color:var(--ab-ink);background:var(--ab-panel);border:1px solid var(--ab-line);border-radius:10px;padding:9px 12px;cursor:pointer;text-align:left}
+.ab-try.ab-cur{border-color:var(--ab-glu)}
+.ab-m-none{background:#6c7aa3}
+.ab-card{position:relative;background:linear-gradient(160deg,#152b63,#0a1532 70%);border:2px solid #3d5db0;border-radius:24px;padding:18px 22px;box-shadow:0 16px 40px rgba(0,0,0,.4)}
+.ab-cardtop{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ab-dim)}
+.ab-cardtry{margin-left:auto;font-weight:700}
+.ab-cardname{font-size:30px;font-weight:800;margin-top:10px;overflow-wrap:anywhere;padding-right:150px}
+.ab-cardsub{color:var(--ab-dim);font-size:14px}
+.ab-medal{position:absolute;right:20px;top:52px;font-weight:900;font-size:17px;letter-spacing:1.5px;color:#0b1630;border-radius:10px;padding:8px 14px}
+.ab-medal.ab-m-none{color:#0b1630;font-size:12px}
+.ab-cardnight{margin-top:14px;font-size:20px;line-height:1.35;font-weight:700;color:#fff}
+.ab-cardnight b{color:var(--ab-early)}
+.ab-cardhead{margin-top:14px;padding:12px 14px;border-radius:12px;background:#0e1b3d;border:1px solid #2a3f78;font-size:19px;line-height:1.35;font-weight:600}
+.ab-cardhead b{font-size:24px}
+.ab-cardhead small{display:block;margin-top:4px;font-size:12px;font-weight:500;color:var(--ab-dim)}
+.ab-sharedgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;padding:16px 20px 0}
+.ab-cardvs{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:baseline;margin-top:14px;padding:10px 12px;border-radius:12px;background:#0e1b3d;border:1px solid #2a3f78}
+.ab-cardvs span{color:#c9d3f2;font-size:14px}
+.ab-cardvs b{font-size:22px;text-align:right}
+.ab-cardvs small{grid-column:1/-1;color:var(--ab-dim);font-size:12px}
+.ab-cardrow{display:flex;align-items:baseline;gap:10px;margin-top:10px}
+.ab-cardrow b{font-size:28px;min-width:96px}
+.ab-cardrow span{color:#d3dbf5;font-size:14.5px}
+.ab-cardprac{margin-top:12px;font-size:13px;color:#c9d3f2;background:#0e1b3d;border-radius:8px;padding:7px 10px}
+.ab-cardrules{margin-top:14px;padding-top:10px;border-top:1px solid #2a3f78;font-size:13px;color:var(--ab-dim);line-height:1.5}
+.ab-cardwhy{margin-top:8px;font-size:13px;color:var(--ab-late)}
+.ab-carddate{margin-top:6px;font-size:12px;color:#6c7aa3}
+.ab-cardempty{border:2px dashed var(--ab-line);border-radius:24px;padding:40px;text-align:center;color:var(--ab-dim)}
+.ab-share{margin-top:14px;background:var(--ab-panel);border:1px solid var(--ab-line);border-radius:12px;padding:10px 12px}
+.ab-link{font:500 12.5px ui-monospace,Menlo,Consolas,monospace;word-break:break-all;color:var(--ab-glu);margin:6px 0 8px;background:#0b1630;border-radius:8px;padding:8px}
+.ab-link.ab-link-off{font:600 13px var(--ab-ff);word-break:normal;color:#ffc46b;border:1px dashed #ffc46b66}
+.ab-copy{background:#2f6bff;border-color:#2f6bff}
+.ab-sharedbar{margin:14px 20px 0;padding:12px 14px;background:#1f3b7d;border-radius:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ab-open{margin-left:auto;background:var(--ab-ink);color:#0b1630}
+.ab-sharedwrap{max-width:560px;margin:18px auto 0;padding:0 20px}
+.ab-foot{margin:16px 20px 0;font-size:11.5px;color:#7f8db8;line-height:1.45}
+.ab-foot a{color:#9fb3ea}
+.ab-hl{outline:3px solid #ffe066!important;outline-offset:2px}
+.ab-press{transform:scale(.96);filter:brightness(1.25)}
+@container (max-width:1100px){.ab-main{grid-template-columns:minmax(0,1fr) 330px}.ab-totals{grid-template-columns:repeat(3,minmax(0,1fr))}.ab-by{grid-column:1/-1;font-size:12.5px;color:var(--ab-dim);border-top:1px solid #1c2f5e;padding-top:7px}
+.ab-by b{color:var(--ab-ink)}
+.ab-tt{grid-column:1/-1}}
+@container (max-width:860px){.ab-phone{position:static;width:auto;display:flex;align-items:center;gap:12px;justify-content:center;margin-top:8px;padding:8px 12px}.ab-pbzz{margin-top:0}.ab-labbar{flex-direction:column;align-items:flex-start}.ab-sharedgrid{grid-template-columns:1fr}.ab-main{grid-template-columns:1fr}.ab-new{grid-template-columns:1fr}.ab-chipkey{font-size:12px;color:var(--ab-dim);margin:0 0 6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ab-chips{grid-template-columns:repeat(5,minmax(0,1fr))}.ab-tabs{margin-left:0;width:100%}.ab-tab{flex:1}.ab-units{display:none}}
+@container (max-width:520px){.ab-cardname{padding-right:0}.ab-medal{position:static;display:inline-block;margin-top:8px}.ab-top{padding:10px 12px}.ab-main,.ab-new{padding:12px 12px 0}.ab-totals{margin:12px 12px 0;grid-template-columns:repeat(2,minmax(0,1fr))}.ab-rh,.ab-rr{grid-template-columns:72px 74px minmax(0,1fr);}.ab-rh span:nth-child(3),.ab-rr span:nth-child(3){display:none}.ab-foot{margin:14px 12px 0}.ab-cardrow b{font-size:22px;min-width:70px}}
+
+/* V2 (Dec 18, 2026) */
+.ab-tip4{fill:#5fe0c8;font:700 12px var(--ab-ff)}
+.ab-wait{fill:rgba(95,224,200,.28);stroke:#5fe0c8;stroke-width:1}
+.ab-waitlab{fill:#5fe0c8;font:800 9.5px var(--ab-ff);letter-spacing:1px}
+.ab-bell.ab-held circle{fill:#0b1630;stroke:#5fe0c8;stroke-width:2;stroke-dasharray:3 3}
+.ab-bell.ab-held path{fill:#5fe0c8}
+.ab-rline.ab-held{stroke:#5fe0c8;opacity:.6}
+.ab-lg-held{background:transparent;border:2px dashed #5fe0c8}
+.ab-lg-wait{border-radius:2px;background:rgba(95,224,200,.45)}
+.ab-heldline{font-size:13.5px;color:#5fe0c8;margin:-2px 0 8px;padding:0 10px}
+.ab-msg{flex-basis:100%;font-size:12.5px;font-weight:600;color:var(--ab-late);line-height:1.3}
+.ab-share .ab-msg{display:block;margin-top:8px}
+.ab-stepper{display:inline-flex;gap:4px;margin-left:auto}
+.ab-stepper + .ab-replay{margin-left:0}
+.ab-stepk{width:34px;padding:9px 0;text-align:center}
+.ab-svg:focus{outline:2px solid var(--ab-glu);outline-offset:2px}
+.ab-labbar{display:flex;align-items:center;gap:12px;margin:12px 20px 0;padding:10px 14px;border-radius:12px;background:#123c3a;border:1px solid #5fe0c8;font-size:13.5px}
+.ab-labbar b{color:#5fe0c8;letter-spacing:1px;white-space:nowrap}
+.ab-labbar span{color:#d6f5ef}
+.ab-labback{margin-left:auto;background:#5fe0c8;color:#0b1630;border-color:#5fe0c8;white-space:nowrap}
+.ab-labgo{margin-top:6px;border-style:dashed}
+.ab-labback2{background:#5fe0c8;color:#0b1630;border-color:#5fe0c8}
+.ab-locked .ab-rbody{opacity:.75}
+.ab-locked .ab-step,.ab-locked .ab-sw{opacity:.35}
+.ab-tt small{display:block;font-size:11.5px;font-weight:600;color:#5fe0c8;margin-top:2px}
+.ab-tv span small{font-size:11px}
+.ab-namehelp{font-size:12.5px;color:var(--ab-dim);margin:6px 0 4px;max-width:420px}
+.ab-ready{display:flex;flex-direction:column;gap:3px;margin:12px 0 0;padding:9px 12px;border-radius:10px;background:var(--ab-panel);border:1px solid var(--ab-line);font-size:13.5px}
+.ab-ready em{font-style:normal;color:var(--ab-late);font-weight:600;margin-top:3px}
+.ab-ok{color:var(--ab-early)}.ab-no{color:var(--ab-late)}
+.ab-round{display:flex;flex-direction:column;gap:6px;margin-top:14px;padding:12px 14px;border-radius:12px;background:#2a2142;border:1px solid #8a6fd1;font-size:13.5px;color:#e6defa}
+.ab-round .ab-run{align-self:flex-start;margin-top:4px}
+.ab-sharehelp{font-size:12.5px;color:var(--ab-dim);margin-top:3px}
+.ab-replaytry{margin-left:8px}
+.ab-savebar{margin:12px 20px 0;padding:10px 14px;border-radius:12px;background:#4a1420;border:1px solid var(--ab-low);font-size:13.5px;color:#ffe3e6}
+.ab-savebar code{font:600 12.5px ui-monospace,Menlo,Consolas,monospace;color:#fff}
+.ab-notice{margin:12px 20px 0;padding:9px 14px;border-radius:12px;background:#1f3b7d;font-size:13.5px}
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* Night alarm rule engine (shared by the app, the checker and the tools). Pure functions, no DOM.
+   A night is 109 readings, one every 5 minutes, 10:00 p.m. -> 7:00 a.m., in mg/dL.
+   Truth (built offline, tools/pick_nights.cjs): night.lows = real lows [{s,e}] (reading indexes),
+   night.pressureLows = pressure-shaped false lows [{s,e}]. */
+(function (root) {
+  const GA = {};
+  const GA_b64e = typeof btoa === 'function' ? (bin => btoa(bin)) : (bin => Buffer.from(bin, 'binary').toString('base64'));
+  const GA_b64d = typeof atob === 'function' ? (s => atob(s)) : (s => Buffer.from(s, 'base64').toString('binary'));
+  GA.N = 109; GA.STEP = 5; GA.LOW = 70;
+  GA.QUIET = 6;        // after a ring the phone stays quiet 30 minutes (6 readings)
+  GA.WINDOW = 12;      // a ring up to 60 minutes before a low counts as a warning for it
+  GA.IN_TIME = 15;     // "in time" = at least 15 minutes before the low starts
+  GA.HOLD = 4;         // the fast-drop filter waits 20 minutes (4 readings), then checks again
+  GA.MMOL = 18.016;
+  GA.mmol = mg => (Math.round(mg / GA.MMOL * 10) / 10).toFixed(1);
+  GA.clock = k => { let m = 22 * 60 + k * 5; m %= 1440; const h = Math.floor(m / 60), mi = m % 60;
+    const h12 = ((h + 11) % 12) + 1; return h12 + ':' + String(mi).padStart(2, '0') + (h < 12 ? ' a.m.' : ' p.m.'); };
+
+  // Rule settings. Every number is mg/dL or minutes.
+  GA.LIMITS = {
+    level:   { below: [40, 180, 1] },
+    fall:    { drop: [5, 80, 1], under: [70, 400, 5] },
+    predict: { mins: [5, 60, 5] },
+    filter:  { drop: [10, 80, 1] },
+  };
+  GA.DEFAULT = { level: { on: true, below: 70 }, fall: { on: false, drop: 30, under: 400 },
+                 predict: { on: false, mins: 20 }, filter: { on: false, drop: 30 } };
+  GA.clone = r => JSON.parse(JSON.stringify(r));
+
+  // Which rules are true at reading k (ignores quiet time and the filter).
+  GA.reasons = function (mg, r, k) {
+    const out = [];
+    if (r.level.on && mg[k] < r.level.below) out.push('level');
+    if (k >= 3) {
+      const drop = mg[k - 3] - mg[k];
+      if (r.fall.on && drop > r.fall.drop && mg[k] < r.fall.under) out.push('fall');
+      if (r.predict.on) {
+        const perMin = drop / 15;                       // how fast it fell over the last 15 minutes
+        const ahead = mg[k] - perMin * r.predict.mins;  // where it lands if it keeps that speed
+        if (perMin > 0 && ahead < GA.LOW) out.push('predict');
+      }
+    }
+    return out;
+  };
+
+  // Run the alarm over one night. Returns every ring and how each low went.
+  GA.run = function (night, r) {
+    const mg = night.mg, rings = [], holds = [];
+    let quietUntil = -1, holdUntil = -1;
+    for (let k = 0; k < mg.length; k++) {
+      if (r.filter && r.filter.on && k >= 3 && mg[k - 3] - mg[k] > r.filter.drop) {
+        if (holdUntil < k) holds.push(k);
+        holdUntil = Math.max(holdUntil, k + GA.HOLD - 1);
+      }
+      if (k <= quietUntil || k <= holdUntil) continue;
+      const why = GA.reasons(mg, r, k);
+      if (why.length) { rings.push({ k, why }); quietUntil = k + GA.QUIET - 1; }
+    }
+    const lows = (night.lows || []).map(lw => {
+      const first = rings.find(g => g.k >= lw.s - GA.WINDOW && g.k <= lw.e);
+      const warn = first ? (lw.s - first.k) * GA.STEP : null;
+      return { s: lw.s, e: lw.e, ring: first ? first.k : null, warn,
+               status: !first ? 'missed' : warn >= GA.IN_TIME ? 'in time' : 'late' };
+    });
+    for (const g of rings) {
+      const lw = (night.lows || []).find(l => g.k >= l.s - GA.WINDOW && g.k <= l.e);
+      const fk = (night.pressureLows || []).find(l => g.k >= l.s - 2 && g.k <= l.e + 1);
+      g.kind = lw ? (g.k < lw.s ? 'warning' : 'during') : 'nothing';
+      g.pressure = !lw && !!fk;
+    }
+    return { rings, lows, holds, nothing: rings.filter(g => g.kind === 'nothing').length };
+  };
+
+  // Rule 4's waits on one night: [[k0,k1]] reading ranges where every rule is held (each drop over the number restarts the 20 minutes),
+  // and the rings that rule 4 held back (they ring at these readings with rule 4 off).
+  GA.waits = function (night, r) {
+    if (!r.filter || !r.filter.on) return { spans: [], held: [] };
+    const mg = night.mg, spans = []; let cur = null;
+    for (let k = 3; k < mg.length; k++) if (mg[k - 3] - mg[k] > r.filter.drop) {
+      const e = Math.min(mg.length - 1, k + GA.HOLD - 1);
+      if (cur && k <= cur[1] + 1) cur[1] = Math.max(cur[1], e); else { cur = [k, e]; spans.push(cur); }
+    }
+    const off = GA.clone(r); off.filter.on = false;
+    const on = new Set(GA.run(night, r).rings.map(g => g.k));
+    const held = GA.run(night, off).rings.filter(g => !on.has(g.k) && spans.some(([a, b]) => g.k >= a && g.k <= b));
+    return { spans, held };
+  };
+
+  // Score a set of nights.
+  GA.score = function (nights, r) {
+    const per = nights.map(n => GA.run(n, r));
+    const lows = per.flatMap(p => p.lows);
+    const inTime = lows.filter(l => l.status === 'in time');
+    const warned = lows.filter(l => l.warn !== null && l.warn > 0);
+    return {
+      per, lowsTotal: lows.length, inTime: inTime.length,
+      late: lows.filter(l => l.status === 'late').length, missed: lows.filter(l => l.status === 'missed').length,
+      avgWarn: lows.length ? Math.round(lows.reduce((a, l) => a + (l.warn === null ? 0 : Math.max(l.warn, 0)), 0) / lows.length) : 0,
+      nothing: per.reduce((a, p) => a + p.nothing, 0),
+      rings: per.reduce((a, p) => a + p.rings.length, 0),
+      worstNight: Math.max(0, ...per.map(p => p.nothing)),
+      nothingBy: per.reduce((a, p) => { for (const g of p.rings) if (g.kind === 'nothing') for (const w of g.why) a[w] = (a[w] || 0) + 1; return a; }, {}),
+    };
+  };
+
+
+  // Pack the new nights so they don't read as text in the page source (XOR with a fixed keystream, then base64).
+  GA.SEED = 90210;
+  const ks = (n, seed) => { const out = new Uint8Array(n); let x = seed >>> 0; for (let i = 0; i < n; i++) { x = (x * 1103515245 + 12345) >>> 0; out[i] = (x >>> 16) & 255; } return out; };
+  const b64e = GA_b64e, b64d = GA_b64d;
+  GA.pack = function (str) { const k = ks(str.length, GA.SEED); let bin = ''; for (let i = 0; i < str.length; i++) bin += String.fromCharCode(str.charCodeAt(i) ^ k[i]); return b64e(bin); };
+  GA.unpack = function (b) { const bin = b64d(b), k = ks(bin.length, GA.SEED); let s = ''; for (let i = 0; i < bin.length; i++) s += String.fromCharCode(bin.charCodeAt(i) ^ k[i]); return JSON.parse(s); };
+
+
+  // Medals on the 20 new nights (11 real lows). Set Dec 18, 2026 from tools/calibrate.cjs + tools/medals2.cjs.
+  GA.TARGET = { bronzeIn: 6, silverIn: 9, nothingMax: 15, goldNothing: 12 };
+  GA.medal = function (sc) {
+    const T = GA.TARGET;
+    if (sc.missed > 0 || sc.nothing > T.nothingMax) return null;
+    if (sc.inTime >= T.silverIn) return sc.nothing <= T.goldNothing ? 'gold' : 'silver';
+    if (sc.inTime >= T.bronzeIn) return 'bronze';
+    return null;
+  };
+  GA.why = function (sc) {   // one plain line on what stopped the next medal
+    const T = GA.TARGET, out = [];
+    if (sc.missed) out.push(sc.missed + (sc.missed === 1 ? ' low got no ring at all' : ' lows got no ring at all'));
+    if (sc.nothing > T.nothingMax) out.push('woke the family for nothing ' + sc.nothing + ' times (15 at most)');
+    if (sc.inTime < T.bronzeIn) out.push('caught ' + sc.inTime + ' lows in time (6 needed)');
+    else if (sc.inTime < T.silverIn) out.push('caught ' + sc.inTime + ' lows in time (9 needed for Silver)');
+    else if (sc.nothing > T.goldNothing && sc.nothing <= T.nothingMax) out.push('woke the family for nothing ' + sc.nothing + ' times (12 or fewer for Gold)');
+    return out;
+  };
+
+  // Rules <-> a short code for the Share my rules link: L70-F20u120-P20-X35 (an off rule is left out; "none" = every rule off).
+  GA.ruleCode = function (r) {
+    const p = [];
+    if (r.level.on) p.push('L' + r.level.below);
+    if (r.fall.on) p.push('F' + r.fall.drop + 'u' + r.fall.under);
+    if (r.predict.on) p.push('P' + r.predict.mins);
+    if (r.filter.on) p.push('X' + r.filter.drop);
+    return p.join('-') || 'none';
+  };
+  const inLim = (v, [a, b]) => Number.isInteger(v) && v >= a && v <= b;
+  GA.parseRules = function (code) {
+    const r = GA.clone(GA.DEFAULT); r.level.on = false; let ok = true;
+    if (code === 'none') return r;
+    for (const part of String(code).split('-')) {
+      let m;
+      if ((m = /^L(\d+)$/.exec(part))) { r.level = { on: true, below: +m[1] }; ok = ok && inLim(+m[1], GA.LIMITS.level.below); }
+      else if ((m = /^F(\d+)u(\d+)$/.exec(part))) { r.fall = { on: true, drop: +m[1], under: +m[2] }; ok = ok && inLim(+m[1], GA.LIMITS.fall.drop) && inLim(+m[2], GA.LIMITS.fall.under); }
+      else if ((m = /^P(\d+)$/.exec(part))) { r.predict = { on: true, mins: +m[1] }; ok = ok && inLim(+m[1], GA.LIMITS.predict.mins); }
+      else if ((m = /^X(\d+)$/.exec(part))) { r.filter = { on: true, drop: +m[1] }; ok = ok && inLim(+m[1], GA.LIMITS.filter.drop); }
+      else ok = false;
+    }
+    return ok ? r : null;
+  };
+  const b64u = s => GA_b64e(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const unb64u = s => decodeURIComponent(escape(GA_b64d(s.replace(/-/g, '+').replace(/_/g, '/'))));
+  // Share hash: #rules=L70-F20u120-P20-X35&try=2&name=<base64url>[&round=2]. The name is the display name the student chose for the card
+  // (first name or initials); their full name only ever goes into Submit Work.
+  GA.shareHash = (r, name, tryNo, round) => '#rules=' + GA.ruleCode(r) + '&try=' + tryNo + '&name=' + b64u(name) + (round > 1 ? '&round=' + round : '');
+  GA.readHash = function (h) {
+    const q = {}; String(h || '').replace(/^#/, '').split('&').forEach(kv => { const i = kv.indexOf('='); if (i > 0) q[kv.slice(0, i)] = kv.slice(i + 1); });
+    if (!q.rules) return null;
+    const rules = GA.parseRules(q.rules); if (!rules) return null;
+    let name = ''; try { name = q.name ? unb64u(q.name) : ''; } catch (e) { name = ''; }
+    const t = parseInt(q.try, 10), rd = parseInt(q.round, 10);
+    return { rules, name: name.slice(0, 40), tryNo: t >= 1 && t <= 3 ? t : null, round: rd >= 2 && rd <= 99 ? rd : 1 };
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = GA; else root.GA = GA;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* Alarm Bench nights. Real overnight sensor recordings, 10:00 p.m. to 7:00 a.m., one reading every 5 minutes, in mg/dL.
+   Source: BrisT1D-Open Dataset (Sam Gordon James, Miranda Armstrong, Aisling O'Kane, Harry Emerson, Zahraa Abdallah; University of Bristol, 2025),
+   CC BY 4.0, https://doi.org/10.5523/bris.33z5jc8fa6tob21ptrugzqog08. Changed: nights cut to 10 p.m.-7 a.m., mmol/L x 18.016 rounded to mg/dL,
+   gaps of up to 15 minutes filled in a straight line, participant numbers and dates removed. lows = real lows (under 70 mg/dL for 15 minutes or more). */
+(function (G) { G.GAD = { practice: [{"label":"A","mg":[178,189,195,198,198,198,202,198,195,196,198,204,204,202,198,196,195,193,193,189,187,187,182,180,177,169,166,162,159,159,157,151,151,148,142,133,126,124,123,124,123,117,115,115,114,106,112,108,104,92,92,92,94,97,104,115,123,139,151,153,144,137,139,133,128,121,110,104,104,101,95,88,83,81,76,67,59,52,50,43,43,43,56,67,70,83,86,94,90,97,101,97,85,77,92,106,97,83,72,58,41,40,47,83,97,103,85,83,88],"lows":[{"s":75,"e":83}]},{"label":"B","mg":[70,70,81,106,133,159,171,191,207,222,231,229,225,220,207,196,186,187,200,198,202,198,204,213,220,220,220,216,214,211,205,200,195,189,187,178,168,157,146,139,132,123,119,112,103,92,86,85,76,76,74,72,70,68,67,68,70,74,77,81,85,85,83,79,77,76,72,67,67,65,65,65,67,68,70,74,85,95,114,132,144,150,151,153,153,153,157,160,162,164,162,153,153,157,159,159,153,148,151,151,144,139,139,141,144,151,157,157,150],"lows":[{"s":53,"e":55},{"s":67,"e":73}]},{"label":"C","mg":[166,153,144,135,128,123,123,115,114,108,114,121,124,144,135,153,160,177,166,182,204,220,222,216,204,173,166,157,153,144,123,112,106,97,83,74,67,63,59,68,74,85,88,92,103,103,112,130,151,159,168,171,162,160,159,157,155,150,144,148,139,133,130,135,135,121,108,103,104,117,117,115,114,115,117,121,123,115,114,119,123,124,132,139,135,133,130,126,124,121,114,115,114,110,110,110,103,99,108,110,114,108,85,74,92,104,117,123,123],"lows":[{"s":36,"e":39}]},{"label":"D","mg":[171,175,182,193,204,205,205,202,198,202,202,204,205,205,207,214,222,232,258,259,252,249,250,241,218,211,205,213,220,225,236,238,234,241,241,232,225,223,218,216,216,211,207,207,207,213,211,202,202,202,202,204,204,198,191,193,196,202,204,198,196,196,196,198,200,200,178,178,177,184,191,191,187,184,175,168,160,169,173,171,171,169,169,169,173,180,187,193,196,184,178,177,173,169,168,168,166,162,160,157,153,153,151,150,141,141,144,142,144],"lows":[]},{"label":"E","mg":[92,94,92,88,86,85,85,85,83,83,85,86,90,99,106,121,132,139,141,139,133,130,124,123,117,112,104,106,101,99,94,88,90,92,92,90,86,83,79,83,85,83,81,76,74,76,77,81,85,86,83,85,79,79,81,83,86,88,88,88,88,90,90,88,92,97,101,101,103,104,104,104,108,106,108,108,103,101,99,100,101,101,97,97,99,101,85,85,92,97,103,97,97,104,101,94,99,104,99,97,94,92,92,90,94,97,92,86,88],"lows":[]},{"label":"F","mg":[202,200,205,216,223,222,220,216,218,225,232,241,249,249,249,245,247,247,247,249,252,256,256,256,259,261,256,249,245,247,245,241,240,240,240,240,238,229,216,209,207,211,214,216,216,216,216,213,209,205,204,204,204,198,193,189,187,186,186,184,180,178,177,175,169,162,157,148,139,132,126,123,117,112,106,104,103,99,97,94,90,83,77,70,67,65,63,61,59,59,67,76,79,86,110,139,164,178,187,193,195,196,196,205,220,234,247,252,254],"lows":[{"s":84,"e":90}]},{"label":"G","mg":[186,187,164,132,104,92,88,88,88,88,90,92,88,85,79,74,70,70,74,76,83,86,90,97,103,108,114,117,123,123,121,124,128,139,141,144,141,139,137,141,141,137,133,135,135,137,139,141,130,126,124,121,123,121,117,115,117,117,115,115,114,112,110,108,106,106,106,106,106,108,108,106,104,103,104,77,58,58,65,72,95,114,121,121,121,121,123,123,121,114,99,95,97,97,97,70,79,92,103,108,108,106,108,112,112,112,110,108,108],"lows":[]},{"label":"H","mg":[306,303,299,292,285,277,267,265,243,241,231,222,213,204,193,180,171,148,139,123,112,103,95,92,88,86,83,79,77,76,74,70,70,68,68,68,67,67,65,65,67,67,67,68,70,70,74,76,77,79,81,83,86,85,85,83,81,83,85,86,88,94,101,108,112,119,130,137,146,153,162,164,157,157,155,159,160,171,187,196,207,216,222,225,232,238,243,243,243,249,249,245,245,243,243,247,250,252,254,245,238,229,218,207,205,211,213,214,222],"lows":[{"s":33,"e":43}]},{"label":"I","mg":[281,277,270,265,259,252,240,231,218,213,214,211,209,205,202,196,189,180,171,164,157,146,135,126,123,119,117,114,112,108,106,104,104,103,99,97,94,92,88,88,86,85,85,85,83,81,79,77,77,77,83,86,95,128,164,196,222,241,261,276,285,292,295,295,290,288,286,279,276,274,272,270,267,265,258,252,243,240,236,231,225,222,216,213,207,204,200,196,191,186,180,175,171,169,166,160,157,153,150,148,144,142,141,139,135,133,133,130,126],"lows":[]},{"label":"J","mg":[83,79,77,76,74,74,74,76,76,77,77,77,76,76,76,74,72,74,76,76,77,76,79,79,79,83,86,86,88,90,92,94,95,97,99,99,99,95,97,101,101,101,101,106,108,110,101,83,67,77,88,101,110,112,108,106,110,110,110,110,112,114,115,115,123,128,124,119,115,114,114,112,110,112,112,110,99,95,97,97,97,97,95,95,97,99,101,101,103,103,103,103,103,103,103,104,101,114,117,117,104,65,40,41,67,88,104,112,112],"lows":[]}], fresh: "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" }; })(typeof window !== 'undefined' ? window : globalThis);
+
+/* Alarm Bench · Ninebark Health. One page, no server, no sign-in. The mission videos draw this same view.
+     AB.init()              -> a fresh state
+     AB.reduce(state, a)    -> the next state. Pure.
+     AB.view(state, opts)   -> the page's HTML. Pure. opts.mode 'video' draws inputs as text; opts.hover / opts.press light a control by its data-k;
+                               opts.replay (0..1) draws the night only up to that point; opts.hoverK shows the reading box at that 5-minute step.
+     AB.rulesOf(state)      -> the rules the practice view is scoring (the student's own, or the Dip check example rules)
+     AB.mount(el)           -> the live page (events, localStorage, the #rules= share link)
+   Needs model.js (GA) and nights.js (GAD) loaded first. The 20 new nights are unpacked in memory and never drawn as charts.
+
+   V2 (Dec 18, 2026, after Astra's student review):
+   - Saved work: rules/prefs and tries are saved under separate keys. Only the actions that change them write them. A try re-reads the saved
+     tries first, so an older tab can't write an old set of tries back; other tabs update live (storage event, focus). If the browser won't
+     save, a banner says so and shows the rules to write down.
+   - The selected try is saved. The share box says which try it copies ("Copy Try 2 link"), and "Replay this try" plays that try on Night A
+     without touching the practice rules.
+   - The card shows a display name (first name or initials) the student can fix at any time; full names go only into Submit Work.
+   - Before a try: the practice score now (in time, missed, for nothing), a block on running the same rules twice, and a no-ring warning
+     that points at rule 4. After 3 tries with no medal: how to turn in the best try for feedback, and round 2 (3 more tries).
+   - Dip check: example rules (Mission 3's) with only rule 4 live, the same for every student, and "Return to my rules".
+   - Rule 4 on: the chart shows its waits (a WAIT strip) and the rings it held back (dashed bells); the reading box says when it lets go.
+   - Number boxes select their number on focus; a blank, out-of-range or off-step number is explained instead of silently changed.
+   - Replay holds 1.5 s on each ring; ◀ ▶ step through the night 5 minutes at a time; the chart takes arrow keys and taps.
+   - Dots carry a mark as well as a color (✓ in time, ! late, ✕ missed); labels for screen readers.
+   V3 (Dec 19, 2026, after Astra's V2 review):
+   - The reading box never shows two drops as the same 15 minutes. When the drop that decides rule 4 ended before the bell, the box names its
+     time on its own line ("Before this bell, at 12:35 a.m., it dropped 41 in 15 minutes.") and then the cutoff ("To keep this bell, set rule
+     4 to at least 41."). Once a student has turned rule 4 on (or opened the Dip check), the cutoffs stay in the box with rule 4 off.
+   - The card, the replay and the link use only the name in the box now: blank or invalid shows "Engineer", hides the link and turns Copy off.
+     A try no longer keeps the name typed when it ran. */
+(function (G) {
+  'use strict';
+  const GA = G.GA, KEY_P = 'alarm-bench-v2', KEY_T = 'alarm-bench-v2-tries', KEY_V1 = 'alarm-bench-v1', TRIES = 3, REPLAY_MS = 12000, RING_HOLD = 1500;
+  const BASE = 'https://diveej.github.io/ninebark-alarm-bench/';
+  const EXAMPLE = 'L70-F20u120-P20';   // Dip check example rules = Mission 3's example (never reaches a mission goal; checked by tools/v2/check_app.cjs)
+  let FRESH = null;
+  const fresh = () => FRESH || (FRESH = GA.unpack(G.GAD.fresh));
+  const practice = () => G.GAD.practice;
+  let USUAL = null;
+  const usual = () => USUAL || (USUAL = GA.score(fresh(), GA.DEFAULT));
+
+  /* ---------- small helpers ---------- */
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const mm = mg => GA.mmol(mg);
+  const dmm = mg => (Math.round(mg / GA.MMOL * 10) / 10).toFixed(1);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '0%';
+  const RULE_NAMES = { level: 'Low level', fall: 'Falling fast', predict: 'Heading low', filter: 'Ignore super-fast drops' };
+  const FIELD_NAMES = { 'level.below': 'Low level', 'fall.drop': 'Falling fast (drop)', 'fall.under': 'Falling fast (under)', 'predict.mins': 'Heading low', 'filter.drop': 'Ignore super-fast drops' };
+  const WHY = { level: 'Low level', fall: 'Falling fast', predict: 'Heading low' };
+  const MEDAL = { gold: 'GOLD', silver: 'SILVER', bronze: 'BRONZE' };
+  const GOAL4 = { inTime: 5, nothing: 12 };   // the Mission 4 practice goal = "ready for the 20 new nights"
+  const nameProblem = nm => { const t = String(nm || '').trim(); if (t.length < 2) return 'Type at least 2 letters, like your initials.';
+    if (!/[\p{L}\p{N}]/u.test(t)) return 'Use letters, like your first name or initials (Maya R).'; return ''; };
+  const roundOf = t => t.round || 1;
+
+  /* ---------- state ---------- */
+  function init() {
+    return { v: 2, rules: GA.clone(GA.DEFAULT), tab: 'practice', night: 'A', name: '', tries: [], round: 1, pick: null, armed: null, copied: false,
+             shared: null, replayAt: null, replayNow: 0, replayDur: REPLAY_MS, stepK: null, hoverK: null, confirmReset: false,
+             lab: null, msg: null, notice: null, saveFailed: false, copyFail: false, used4: false };
+  }
+  const labRules = s => { const r = GA.parseRules(EXAMPLE); r.filter = GA.clone(s.lab.filter); return r; };
+  const rulesOf = s => s.lab ? labRules(s) : s.rules;
+  const roundTries = s => s.tries.filter(t => roundOf(t) === s.round);
+  const triesLeft = s => TRIES - roundTries(s).length;
+  const anyMedal = s => s.tries.some(t => t.medal);
+  const canNewRound = s => triesLeft(s) <= 0 && !anyMedal(s);
+  // What the number box does with what was typed: { v, msg } (v null = keep the old number).
+  function checkNum(kind, field, raw, old) {
+    const lim = GA.LIMITS[kind][field], nm = FIELD_NAMES[kind + '.' + field], txt = String(raw == null ? '' : raw).trim();
+    const range = `${lim[0]} to ${lim[1]}`;
+    if (txt === '' || !/^-?\d+(\.\d+)?$/.test(txt)) return { v: null, msg: `${nm} takes a number from ${range}. It stayed at ${old}.` };
+    const n = Number(txt);
+    if (n < lim[0] || n > lim[1]) return { v: null, msg: `${nm} takes ${range}. You typed ${txt}, so it stayed at ${old}.` };
+    let v = Math.round(n);
+    if (lim[2] > 1) { const r = Math.round((v - lim[0]) / lim[2]) * lim[2] + lim[0]; if (r !== v) return { v: r, msg: `This box moves in steps of ${lim[2]}, so ${txt} became ${r}.` }; }
+    return { v, msg: v !== n ? `Whole numbers only, so ${txt} became ${v}.` : null };
+  }
+  function setField(r, kind, field, v) { const n = GA.clone(r); n[kind][field] = v; return n; }
+  function stepField(r, kind, field, dir) { const lim = GA.LIMITS[kind][field]; return setField(r, kind, field, clamp(r[kind][field] + dir * lim[2], lim[0], lim[1])); }
+  function reduce(s, a) {
+    const n = Object.assign({}, s, { copied: false });
+    const quiet = a.type === 'tick' || a.type === 'hover' || a.type === 'saveFailed' || a.type === 'loaded' || a.type === 'notice';
+    if (a.type !== 'arm' && a.type !== 'run' && !quiet) n.armed = null;
+    if (a.type !== 'reset' && !quiet) n.confirmReset = false;
+    if (!quiet && a.type !== 'set') n.msg = null;
+    if (!quiet && a.type !== 'copyFail') n.copyFail = false;
+    if (!quiet && a.type !== 'notice') n.notice = null;
+    switch (a.type) {
+      case 'tab': n.tab = a.tab; n.replayAt = null; n.stepK = null; if (a.tab === 'new') n.lab = null; return n;
+      case 'night': n.night = a.night; n.replayAt = null; n.stepK = null; n.hoverK = null; return n;
+      case 'toggle': {
+        if (s.lab) { if (a.kind !== 'filter') return n; n.lab = { filter: { on: !s.lab.filter.on, drop: s.lab.filter.drop } }; n.used4 = true; return n; }
+        const r = GA.clone(s.rules); r[a.kind].on = !r[a.kind].on; n.rules = r; if (a.kind === 'filter' && r.filter.on) n.used4 = true; return n; }
+      case 'step': {
+        if (s.lab) { if (a.kind !== 'filter') return n; n.lab = { filter: stepField({ filter: s.lab.filter }, 'filter', a.field, a.dir).filter }; return n; }
+        n.rules = stepField(s.rules, a.kind, a.field, a.dir); return n; }
+      case 'set': {
+        const cur = s.lab ? (a.kind === 'filter' ? s.lab.filter[a.field] : null) : s.rules[a.kind][a.field];
+        if (cur == null) return n;
+        const c = checkNum(a.kind, a.field, a.value, cur);
+        n.msg = c.msg ? { k: a.kind + '.' + a.field, text: c.msg } : null;
+        if (c.v == null) return n;
+        if (s.lab) n.lab = { filter: Object.assign({}, s.lab.filter, { [a.field]: c.v }) }; else n.rules = setField(s.rules, a.kind, a.field, c.v);
+        return n; }
+      case 'replay': n.replayAt = a.t; n.replayNow = a.t; n.replayDur = a.dur || REPLAY_MS; n.stepK = null; return n;
+      case 'tick': n.replayNow = a.t; if (s.replayAt != null && a.t - s.replayAt > (s.replayDur || REPLAY_MS) + 1500) n.replayAt = null; return n;
+      case 'stopReplay': n.replayAt = null; return n;
+      case 'stepk': { const base = s.stepK != null ? s.stepK : s.hoverK != null ? s.hoverK : (a.dir > 0 ? -1 : 109);
+        n.stepK = clamp(base + a.dir, 0, 108); n.hoverK = n.stepK; n.replayAt = null; return n; }
+      case 'hover': n.hoverK = a.k; if (s.stepK != null) n.stepK = a.key ? a.k : null; return n;   // arrow keys keep stepping; the mouse shows the whole night again
+      case 'name': n.name = String(a.name).slice(0, 40); return n;
+      case 'arm': n.armed = a.what; return n;
+      case 'run': {
+        if (s.armed !== 'run' || triesLeft(s) <= 0 || nameProblem(s.name) || sameAsTry(s)) return n;
+        const sc = GA.score(fresh(), s.rules), ps = GA.score(practice(), s.rules), no = roundTries(s).length + 1;
+        const t = { n: no, round: s.round, code: GA.ruleCode(s.rules), date: a.date || '', inTime: sc.inTime, lows: sc.lowsTotal, late: sc.late,
+                    missed: sc.missed, nothing: sc.nothing, avgWarn: sc.avgWarn, medal: GA.medal(sc), pIn: ps.inTime, pLows: ps.lowsTotal, pLate: ps.late, pMissed: ps.missed, pNothing: ps.nothing };
+        n.tries = s.tries.concat([t]); n.pick = n.tries.length - 1; n.armed = null; return n;
+      }
+      case 'newRound': if (!canNewRound(s)) return n; if (s.armed !== 'round') { n.armed = 'round'; return n; } n.round = s.round + 1; n.armed = null; return n;
+      case 'pick': n.pick = a.i; return n;
+      case 'copied': n.copied = true; return n;
+      case 'copyFail': n.copyFail = true; return n;
+      case 'reset': if (!s.confirmReset) { n.confirmReset = true; return n; } n.rules = GA.clone(GA.DEFAULT); n.confirmReset = false; return n;
+      case 'labOn': n.lab = { filter: { on: false, drop: 30 } }; n.tab = 'practice'; n.replayAt = null; n.stepK = null; n.used4 = true; return n;
+      case 'labOff': n.lab = null; n.replayAt = null; n.stepK = null; return n;
+      case 'replayTry': { const t = s.tries[a.i]; if (!t) return n;
+        n.shared = { rules: GA.parseRules(t.code), name: nameProblem(s.name) ? '' : s.name.trim(), tryNo: t.n, round: roundOf(t), own: true };
+        n.replayAt = a.t != null ? a.t : null; n.replayNow = n.replayAt || 0; n.replayDur = a.dur || REPLAY_MS; return n; }
+      case 'closeShared': { const own = s.shared && s.shared.own; n.shared = null; n.replayAt = null; if (own) n.tab = 'new'; return n; }
+      case 'loaded': Object.assign(n, a.patch); return n;   // the live page: newer saved work from another tab
+      case 'notice': n.notice = a.text; return n;
+      case 'saveFailed': n.saveFailed = true; return n;
+      default: return n;
+    }
+  }
+  const sameAsTry = s => { const c = GA.ruleCode(s.rules); return s.tries.find(t => t.code === c) || null; };
+
+  /* ---------- the chart ---------- */
+  const W = 1000, H = 380, PL = 64, PR = 16, PT = 34, PB = 40;
+  function chart(night, run, rules, opts) {
+    const mg = night.mg, top = Math.max(250, Math.ceil((Math.max(...mg) + 15) / 50) * 50), bot = 40;
+    const x = k => PL + k * (W - PL - PR) / 108, y = v => PT + (top - v) * (H - PT - PB) / (top - bot);
+    const upto = opts.replay == null ? 108 : Math.floor(opts.replay * 108 + 1e-6);
+    const wt = GA.waits(night, rules);
+    let g = '';
+    // grid + y labels (both units)
+    for (const v of [70, 100, 150, 200, 250, 300, 350, 400]) {
+      if (v > top) break;
+      g += `<line x1="${PL}" x2="${W - PR}" y1="${y(v)}" y2="${y(v)}" class="ab-grid${v === 70 ? ' ab-g70' : ''}"/>`;
+      g += `<text x="${PL - 8}" y="${y(v) + 4}" class="ab-yl" text-anchor="end">${v}</text><text x="${PL - 8}" y="${y(v) + 17}" class="ab-yl2" text-anchor="end">${mm(v)}</text>`;
+    }
+    g += `<text x="${PL + 6}" y="${y(70) + 16}" class="ab-lowlab">LOW LINE · 70 mg/dL · 3.9 mmol/L</text>`;
+    // hours
+    for (let h = 0; h <= 9; h++) { const k = h * 12; g += `<line x1="${x(k)}" x2="${x(k)}" y1="${PT}" y2="${H - PB}" class="ab-vgrid"/><text x="${x(k)}" y="${H - PB + 22}" class="ab-xl" text-anchor="middle">${['10 p.m.', '11 p.m.', '12 a.m.', '1 a.m.', '2 a.m.', '3 a.m.', '4 a.m.', '5 a.m.', '6 a.m.', '7 a.m.'][h]}</text>`; }
+    // low bands (reviewed real lows), drawn once the replay reaches them
+    for (const lw of run.lows) {
+      if (lw.s > upto) continue;
+      const e = Math.min(lw.e, upto);
+      g += `<rect x="${x(lw.s)}" y="${PT}" width="${Math.max(4, x(e + 1) - x(lw.s))}" height="${H - PT - PB}" class="ab-band"/>`;
+      g += `<text x="${x(lw.s) + 5}" y="${H - PB - 8}" class="ab-bandlab">LOW</text>`;
+    }
+    // rule 4's waits: a strip under the bells (each drop over the number restarts the 20 minutes)
+    for (const [a, b] of wt.spans) {
+      if (a > upto) continue;
+      const e = Math.min(b, upto), x0 = x(a), x1 = x(e + 1);
+      g += `<rect x="${x0}" y="${PT + 2}" width="${Math.max(3, x1 - x0)}" height="12" rx="3" class="ab-wait"/>`;
+      if (x1 - x0 > 40) g += `<text x="${x0 + 4}" y="${PT + 11.5}" class="ab-waitlab">WAIT</text>`;
+    }
+    // line
+    const pts = []; for (let k = 0; k <= upto; k++) pts.push(`${x(k).toFixed(1)},${y(mg[k]).toFixed(1)}`);
+    g += `<polyline points="${pts.join(' ')}" class="ab-glow"/><polyline points="${pts.join(' ')}" class="ab-line"/>`;
+    if (opts.replay != null && upto < 108) g += `<circle cx="${x(upto)}" cy="${y(mg[upto])}" r="7" class="ab-dot"/>`;
+    // bells rule 4 held back (dashed: they would have rung here with rule 4 off)
+    for (const r of wt.held) {
+      if (r.k > upto) continue;
+      g += `<line x1="${x(r.k)}" x2="${x(r.k)}" y1="${PT - 4}" y2="${y(mg[r.k])}" class="ab-rline ab-held"/>`;
+      g += `<g transform="translate(${x(r.k)},${PT - 14})" class="ab-bell ab-held"><circle r="11"/><path d="M-5,4 L5,4 L4,2 L4,-2 Q4,-6 0,-6 Q-4,-6 -4,-2 L-4,2 Z M-1.5,5 Q0,7.5 1.5,5" /></g>`;
+    }
+    // rings
+    for (const r of run.rings) {
+      if (r.k > upto) continue;
+      const cls = ringClass(r, run);
+      g += `<line x1="${x(r.k)}" x2="${x(r.k)}" y1="${PT - 4}" y2="${y(mg[r.k])}" class="ab-rline ${cls}"/>`;
+      g += `<g transform="translate(${x(r.k)},${PT - 14})" class="ab-bell ${cls}"><circle r="12"/><path d="M-5,4 L5,4 L4,2 L4,-2 Q4,-6 0,-6 Q-4,-6 -4,-2 L-4,2 Z M-1.5,5 Q0,7.5 1.5,5" /></g>`;
+    }
+    // hover readout
+    const hk = opts.hoverK;
+    if (hk != null && hk <= upto) {
+      const d = hk >= 3 ? mg[hk - 3] - mg[hk] : null, extra = waitLine(wt, hk, rules, night, run, opts.show4), hh = 74 + 22 * extra.length;
+      const bx = clamp(x(hk) + 12, PL, W - PR - 486), by = clamp(y(mg[hk]) - 86, PT, H - PB - hh - 6);
+      g += `<line x1="${x(hk)}" x2="${x(hk)}" y1="${PT}" y2="${H - PB}" class="ab-hov"/><circle cx="${x(hk)}" cy="${y(mg[hk])}" r="6" class="ab-hovdot"/>`;
+      g += `<g transform="translate(${bx},${by})"><rect width="480" height="${hh}" rx="10" class="ab-tip"/>` +
+           `<text x="12" y="22" class="ab-tip1">${GA.clock(hk)}</text>` +
+           `<text x="12" y="44" class="ab-tip2">${mg[hk]} mg/dL · ${mm(mg[hk])} mmol/L</text>` +
+           `<text x="12" y="64" class="ab-tip3">${d == null ? 'Last 15 minutes: —' : (d > 0 ? 'Dropped ' + d + ' in 15 minutes · ' + dmm(d) + ' mmol/L' : d < 0 ? 'Rose ' + (-d) + ' in 15 minutes · ' + dmm(-d) + ' mmol/L' : 'No change in 15 minutes')}</text>` +
+           extra.map((ln, i) => `<text x="12" y="${86 + 22 * i}" class="ab-tip4">${esc(ln)}</text>`).join('') + `</g>`;
+    }
+    const lab = `Night ${night.label} chart, 10 p.m. to 7 a.m. Use the left and right arrow keys to read the night 5 minutes at a time.`;
+    return `<svg viewBox="0 0 ${W} ${H}" class="ab-svg" data-k="chart" tabindex="0" role="img" aria-label="${lab}" preserveAspectRatio="none">${g}</svg>`;
+  }
+  // The last lines of the reading box (an array, [] = none). On a bell (rung or held) they give rule 4's cutoff for that bell: a bell at k
+  // is held when any 15-minute drop at k-3 … k is more than rule 4's number, so the number that matters is the biggest of those drops.
+  // V3 (Dec 19, 2026, Astra's V2 review): when that biggest drop ended at an earlier reading than the bell, the box names its time on its
+  // own line, so the box never shows two drops as if they were the same 15 minutes (Night C 12:40: "Dropped 38" here, 41 at 12:35).
+  // A held bell before a real low says the number that keeps it ("For this bell to ring, set rule 4 to at least 41."). show4: rule 4 is on,
+  // or this is the Dip check, or the student has turned rule 4 on before (s.used4), so the cutoffs stay readable with rule 4 off.
+  function waitLine(wt, k, rules, night, run, show4) {
+    const sp = wt.spans.find(([a, b]) => k >= a && k <= b), held = wt.held.find(r => r.k === k), mg = night.mg;
+    let n = -1e9, at = k; for (let j = Math.max(3, k - 3); j <= k; j++) { const d = mg[j - 3] - mg[j]; if (d >= n) { n = d; at = j; } }
+    const before = at !== k ? [`Before this bell, at ${GA.clock(at)}, it dropped ${n} in 15 minutes.`] : [];
+    if (held) return before.concat(held.kind === 'nothing' ? `Rule 4 under ${n} holds this bell.` : `For this bell to ring, set rule 4 to at least ${n}.`);
+    if (sp) return [`Rule 4 is waiting: no rule can ring until ${GA.clock(sp[1] + 1)}.`];
+    if ((rules.filter.on || show4) && run.rings.some(r => r.k === k)) return n > 10 ? before.concat(`Rule 4 under ${n} would hold this bell.`) : ['Rule 4 can\'t hold this bell: no fast drop just before it.'];
+    return [];
+  }
+  function ringClass(r, run) {
+    if (r.kind === 'nothing') return 'ab-r-nothing';
+    if (r.kind === 'during') return 'ab-r-late';
+    const lw = run.lows.find(l => r.k >= l.s - GA.WINDOW && r.k < l.s);
+    return lw && (lw.s - r.k) * GA.STEP >= GA.IN_TIME ? 'ab-r-early' : 'ab-r-late';
+  }
+
+  /* ---------- pieces ---------- */
+  const btn = (k, label, cls, o, extra) => `<button class="ab-btn ${cls || ''}${o.hover === k ? ' ab-hl' : ''}${o.press === k ? ' ab-press' : ''}" data-k="${k}"${extra || ''}>${label}</button>`;
+  function numBox(s, rules, kind, field, o, unit, locked) {
+    const v = rules[kind][field], k = `${kind}.${field}`, isMin = unit === 'min', lim = GA.LIMITS[kind][field], nm = FIELD_NAMES[k];
+    const tip = ` title="${nm}: ${lim[0]} to ${lim[1]}${lim[2] > 1 ? ', in steps of ' + lim[2] : ''}"`;
+    const val = o.mode === 'video' ? `<span class="ab-numv">${v}</span>` : `<input class="ab-num" type="number" inputmode="numeric" data-k="${k}" value="${v}" min="${lim[0]}" max="${lim[1]}" step="${lim[2]}" aria-label="${nm}, ${lim[0]} to ${lim[1]}"${tip}${locked ? ' disabled' : ''}>`;
+    const sub = isMin ? 'minutes' : `mg/dL · ${field === 'drop' ? dmm(v) : mm(v)} mmol/L`;
+    const dis = locked ? ' disabled' : '';
+    const msg = s.msg && s.msg.k === k ? `<span class="ab-msg" role="alert">${esc(s.msg.text)}</span>` : '';
+    return `<span class="ab-numwrap${o.hover === k ? ' ab-hl' : ''}">${btn(k + ':-', '−', 'ab-step', o, ` aria-label="${nm}: lower by ${lim[2]}"${dis}`)}${val}${btn(k + ':+', '+', 'ab-step', o, ` aria-label="${nm}: raise by ${lim[2]}"${dis}`)}<span class="ab-unit">${sub}</span>${msg}</span>`;
+  }
+  function ruleCard(s, rules, kind, o) {
+    const locked = !!s.lab && kind !== 'filter';
+    const r = rules[kind], on = r.on, sw = `<button class="ab-sw${on ? ' ab-on' : ''}${o.hover === 'tog.' + kind ? ' ab-hl' : ''}${o.press === 'tog.' + kind ? ' ab-press' : ''}" data-k="tog.${kind}" aria-pressed="${on}" aria-label="${RULE_NAMES[kind]}: ${on ? 'on' : 'off'}"${locked ? ' disabled' : ''}><span></span>${on ? 'ON' : 'OFF'}</button>`;
+    let body = '';
+    if (kind === 'level') body = `<p>Ring when the reading is below</p>${numBox(s, rules, 'level', 'below', o, '', locked)}`;
+    if (kind === 'fall') body = `<p>Ring when it dropped more than</p>${numBox(s, rules, 'fall', 'drop', o, '', locked)}<p>in the last 15 minutes, and the reading is under</p>${numBox(s, rules, 'fall', 'under', o, '', locked)}`;
+    if (kind === 'predict') body = `<p>Ring when, at the speed it fell over the last 15 minutes, it will be under 70 within</p>${numBox(s, rules, 'predict', 'mins', o, 'min', locked)}`;
+    if (kind === 'filter') body = `<p>If it dropped more than</p>${numBox(s, rules, 'filter', 'drop', o, '', false)}<p>in 15 minutes, every rule waits 20 minutes, even Low level. Each new drop that big starts the 20 minutes again. Then a rule still has to be true to ring.</p>`;
+    const num = { level: 1, fall: 2, predict: 3, filter: 4 }[kind];
+    return `<div class="ab-rule ab-rule-${kind}${on ? '' : ' ab-off'}${locked ? ' ab-locked' : ''}${o.hover === 'card.' + kind ? ' ab-hl' : ''}" data-k="card.${kind}"><div class="ab-rhead"><span class="ab-rnum">${num}</span><b>${RULE_NAMES[kind]}</b>${sw}</div><div class="ab-rbody">${body}</div></div>`;
+  }
+  const DOT = { early: '✓', late: '!', miss: '✕' };
+  const dot = st => `<i class="ab-d ab-d-${st}" aria-hidden="true">${DOT[st] || ''}</i>`;
+  const stKey = l => l.status === 'in time' ? 'early' : l.status === 'late' ? 'late' : 'miss';
+  function chips(s, runs, o) {
+    return `<div class="ab-chipkey">Dots: one per reviewed low · ${dot('early')} in time · ${dot('late')} late · ${dot('miss')} missed (never rang)</div><div class="ab-chips">${practice().map((n, i) => {
+      const r = runs[i], st = r.lows.map(l => dot(stKey(l))).join('');
+      const k = 'night.' + n.label;
+      const said = r.lows.length ? r.lows.map(l => l.status === 'in time' ? 'in time' : l.status === 'late' ? 'late' : 'missed').join(', ') : 'no low';
+      return `<button class="ab-chip${s.night === n.label ? ' ab-cur' : ''}${o.hover === k ? ' ab-hl' : ''}${o.press === k ? ' ab-press' : ''}" data-k="${k}" aria-label="Night ${n.label}: ${said}; ${r.nothing} for nothing"><span class="ab-cl">Night ${n.label}</span><span class="ab-cs">${st || '<i class="ab-d ab-d-none"></i>'}</span><span class="ab-cn${r.nothing ? '' : ' ab-zero'}">${r.nothing} for nothing</span></button>`;
+    }).join('')}</div>`;
+  }
+  function ringList(night, run) {
+    if (!run.rings.length) return `<div class="ab-rings ab-empty">The phone stayed quiet all night.</div>`;
+    return `<div class="ab-rings"><div class="ab-rh"><span>Phone rang</span><span>Reading</span><span>Rule</span><span>What it was</span></div>${run.rings.map(r => {
+      const c = ringClass(r, run), lw = run.lows.find(l => r.k >= l.s - GA.WINDOW && r.k <= l.e);
+      const what = c === 'ab-r-nothing' ? 'For nothing' : r.kind === 'during' ? 'During the low (late)' : `${(lw.s - r.k) * GA.STEP} min before the low${c === 'ab-r-late' ? ' (late)' : ' (in time)'}`;
+      return `<div class="ab-rr"><span>${GA.clock(r.k)}</span><span>${night.mg[r.k]} <small>(${mm(night.mg[r.k])})</small></span><span>${r.why.map(w => WHY[w]).join(' + ')}</span><span class="${c}">${what}</span></div>`;
+    }).join('')}</div>`;
+  }
+  function nightLine(run) {
+    if (!run.lows.length) return `No reviewed low this night. The phone rang for nothing <b>${run.nothing}</b> ${run.nothing === 1 ? 'time' : 'times'}.`;
+    const parts = run.lows.map(l => l.status === 'missed' ? `a low at ${GA.clock(l.s)} got <b class="ab-t-miss">no ring</b>` :
+      l.warn >= GA.IN_TIME ? `the low at ${GA.clock(l.s)} got <b class="ab-t-early">${l.warn} minutes</b> of warning` :
+      l.warn > 0 ? `the low at ${GA.clock(l.s)} got only <b class="ab-t-late">${l.warn} minutes</b> of warning` :
+      l.warn === 0 ? `the phone rang at ${GA.clock(l.s)}, <b class="ab-t-late">the same minute the low started</b>` :
+      `the phone rang <b class="ab-t-late">${-l.warn} minutes after</b> the low at ${GA.clock(l.s)} started`);
+    return parts.join('; ').replace(/^./, c => c.toUpperCase()) + `. Rang for nothing <b>${run.nothing}</b> ${run.nothing === 1 ? 'time' : 'times'}.`;
+  }
+  function heldLine(night, rules) {
+    const w = GA.waits(night, rules); if (!rules.filter.on) return '';
+    if (!w.held.length) return `<div class="ab-heldline">Rule 4 held back no rings on this night.</div>`;
+    return `<div class="ab-heldline">Rule 4 held back ${w.held.length} ${w.held.length === 1 ? 'ring' : 'rings'} on this night (dashed bells): ${w.held.map(r => GA.clock(r.k)).join(', ').replace(/\.$/, '')}.</div>`;
+  }
+  function totals(s, sc, o) {
+    return `<div class="ab-totals${o.hover === 'totals' ? ' ab-hl' : ''}" data-k="totals"><div class="ab-tt">All 10 practice nights${s.lab ? '<small>Dip check example rules</small>' : ''}</div>
+      <div class="ab-tv"><b class="ab-big ab-t-early">${sc.inTime}<small> of ${sc.lowsTotal}</small></b><span>lows caught in time<br><small>15 to 60 min before</small></span></div>
+      <div class="ab-tv"><b class="ab-big ab-t-late">${sc.late}</b><span>late<br><small>rang too late</small></span></div>
+      <div class="ab-tv"><b class="ab-big ab-t-miss">${sc.missed}</b><span>missed<br><small>never rang</small></span></div>
+      <div class="ab-tv"><b class="ab-big">${sc.avgWarn}<small> min</small></b><span>average warning</span></div>
+      <div class="ab-tv"><b class="ab-big ab-t-noth">${sc.nothing}</b><span>woke the family<br>for nothing</span></div>
+      <div class="ab-tv"><b class="ab-big">${sc.worstNight}</b><span>for nothing on<br>the worst night</span></div>
+      <div class="ab-by">Rings for nothing, by rule (a ring from two rules at once counts for both): ${['level', 'fall', 'predict'].map(k => `${WHY[k]} <b>${sc.nothingBy[k] || 0}</b>`).join(' · ')}</div></div>`;
+  }
+  function phone(night, run, o) {
+    const k = o.replay == null ? null : Math.min(108, Math.floor(o.replay * 108 + 1e-6));
+    if (k == null) return '';
+    const ring = run.rings.find(r => k >= r.k && k < r.k + 3);
+    const d = k >= 3 ? night.mg[k - 3] - night.mg[k] : 0, arrow = d > 14 ? '↓' : d > 5 ? '↘' : d < -14 ? '↑' : d < -5 ? '↗' : '→';
+    return `<div class="ab-phone${ring ? ' ab-ringing' : ''}" aria-live="polite"><div class="ab-pclock">${GA.clock(k)}</div><div class="ab-pread">${night.mg[k]}<small> ${arrow}</small></div><div class="ab-pmm">${mm(night.mg[k])} mmol/L</div>${ring ? `<div class="ab-pbzz">ALARM · ${ring.why.map(w => WHY[w]).join(' + ')}</div>` : ''}</div>`;
+  }
+  const tryLabel = t => (roundOf(t) > 1 ? `Round ${roundOf(t)} · ` : '') + `Try ${t.n}`;
+  function scoreCard(t, o, shared, nm) {
+    const medal = t.medal ? `<div class="ab-medal ab-m-${t.medal}">${MEDAL[t.medal]}</div>` : `<div class="ab-medal ab-m-none">NO MEDAL YET</div>`;
+    const rules = GA.parseRules(t.code), lines = [];
+    if (rules.level.on) lines.push(`Low level: below ${rules.level.below} (${mm(rules.level.below)})`);
+    if (rules.fall.on) lines.push(`Falling fast: dropped more than ${rules.fall.drop} (${dmm(rules.fall.drop)}) in 15 min, under ${rules.fall.under} (${mm(rules.fall.under)})`);
+    if (rules.predict.on) lines.push(`Heading low: under 70 within ${rules.predict.mins} min`);
+    if (rules.filter.on) lines.push(`Ignore super-fast drops: more than ${rules.filter.drop} (${dmm(rules.filter.drop)}) in 15 min`);
+    if (!lines.length) lines.push('No rules on');
+    const mine = !shared || shared.own, why = GA.why(t), who = mine ? 'My alarm' : 'This alarm';
+    const w = rules ? GA.run(practice()[0], rules).lows[0].warn : null;
+    return `<div class="ab-card${o.hover === 'card' ? ' ab-hl' : ''}" data-k="card"><div class="ab-cardtop"><span class="ab-moon"></span><span>Ninebark Health · Alarm Bench</span><span class="ab-cardtry">${shared && !shared.own ? 'Shared rules · ' : ''}${tryLabel(t)} of 3</span></div>
+      <div class="ab-cardname">${esc(nm || 'Engineer')}</div><div class="ab-cardsub">Night alarm score card · 20 new nights</div>
+      ${medal}
+      ${w > 0 ? `<div class="ab-cardnight">On Night A, ${mine ? 'my alarm' : 'this alarm'} rang <b>${w} minutes before the low</b>. The standard alarm rang the minute it started.</div>` : ''}
+      <div class="ab-cardhead">${who} caught <b class="ab-t-early">${t.inTime} of ${t.lows}</b> lows in time (${pct(t.inTime, t.lows)}). The standard below-70 alarm caught <b>${usual().inTime}</b>.<small>In time = the phone rang 15 to 60 minutes before the low started.</small></div>
+      <div class="ab-cardrow"><b>${t.avgWarn} min</b><span>average warning before a low</span></div>
+      <div class="ab-cardrow"><b class="ab-t-noth">${t.nothing}</b><span>times it would have woken the family for nothing</span></div>
+      <div class="ab-cardrow"><b class="${t.late ? 'ab-t-late' : ''}">${t.late}</b><span>lows warned late (rang less than 15 min before, or during)</span></div>
+      <div class="ab-cardrow"><b class="${t.missed ? 'ab-t-miss' : ''}">${t.missed}</b><span>lows missed (never rang)</span></div>
+      ${t.pLows ? `<div class="ab-cardprac">Same rules on the 10 practice nights: ${t.pIn} of ${t.pLows} lows in time (${pct(t.pIn, t.pLows)})${t.pLate != null ? ' · ' + t.pLate + ' late' : ''}${t.pMissed ? ' · ' + t.pMissed + ' missed' : ''} · ${t.pNothing} for nothing</div>` : ''}
+      <div class="ab-cardrules">${lines.map(esc).join('<br>')}</div>
+      ${why.length ? `<div class="ab-cardwhy">${why.map(esc).join(' · ')}</div>` : ''}
+      ${t.date ? `<div class="ab-carddate">${esc(t.date)}</div>` : ''}</div>`;
+  }
+  function medalLines() {
+    return `<div class="ab-lines"><b>Medals</b> (every medal needs at least one ring for every low, even a late one, and 15 or fewer wake-ups for nothing)
+      <span><i class="ab-m-bronze">BRONZE</i> beats the standard below-70 alarm: 6 or more of 11 lows caught in time</span>
+      <span><i class="ab-m-silver">SILVER</i> the target: 9 or more of 11 lows caught in time</span>
+      <span><i class="ab-m-gold">GOLD</i> Silver, and 12 or fewer wake-ups for nothing</span></div>`;
+  }
+  function describe(r) {
+    const p = [];
+    if (r.level.on) p.push(`Low level ${r.level.below}`);
+    if (r.fall.on) p.push(`Falling fast ${r.fall.drop}, under ${r.fall.under}`);
+    if (r.predict.on) p.push(`Heading low ${r.predict.mins} min`);
+    if (r.filter.on) p.push(`Ignore drops over ${r.filter.drop}`);
+    return p.join(' · ') || 'none';
+  }
+
+  /* ---------- views ---------- */
+  function viewPractice(s, o) {
+    const P = practice(), rules = rulesOf(s), runs = P.map(n => GA.run(n, rules)), sc = GA.score(P, rules);
+    const i = Math.max(0, P.findIndex(n => n.label === s.night)), night = P[i], run = runs[i];
+    const rep = o.replay != null ? o.replay : s.stepK != null ? s.stepK / 108 : null;
+    const replaying = o.replay != null && o.replay < 1;
+    const lab = s.lab ? `<div class="ab-labbar${o.hover === 'labbar' ? ' ab-hl' : ''}" data-k="labbar"><b>DIP CHECK</b><span>Example rules, the same for everyone: ${esc(describe(GA.parseRules(EXAMPLE)))}. Only rule 4 changes here. Your own rules are saved.</span>${btn('labOff', 'Return to my rules', 'ab-labback', o)}</div>` : '';
+    return `${lab}<div class="ab-main">
+      <div class="ab-left">
+        ${chips(s, runs, o)}
+        <div class="ab-chartcard${o.hover === 'chartcard' ? ' ab-hl' : ''}">
+          <div class="ab-chead"><b>Night ${night.label}</b><span>10:00 p.m. to 7:00 a.m. · one reading every 5 minutes</span>
+            <span class="ab-stepper">${btn('stepk:-', '◀', 'ab-stepk', o, ' aria-label="Back 5 minutes" title="Back 5 minutes"')}${btn('stepk:+', '▶', 'ab-stepk', o, ' aria-label="Forward 5 minutes" title="Forward 5 minutes"')}</span>
+            ${btn('replay', replaying ? '■ Stop' : '▶ Replay the night', 'ab-replay', o)}</div>
+          <div class="ab-chartwrap">${chart(night, run, rules, { replay: rep, hoverK: o.hoverK != null ? o.hoverK : s.hoverK, show4: !!s.lab || !!s.used4 })}${phone(night, run, { replay: rep })}</div>
+          <div class="ab-legend"><span><i class="ab-lg ab-r-early"></i>Warned in time (15 to 60 min before)</span><span><i class="ab-lg ab-r-late"></i>Late (less than 15 min before, or during the low)</span><span><i class="ab-lg ab-r-nothing"></i>For nothing (no reviewed low in the next hour)</span><span><i class="ab-lg ab-lg-band"></i>Reviewed low: under 70 for 15+ min</span>${rules.filter.on ? '<span><i class="ab-lg ab-lg-held"></i>Held by rule 4</span><span><i class="ab-lg ab-lg-wait"></i>Rule 4 waiting</span>' : ''}</div>
+          <div class="ab-nightline">${nightLine(run)}</div>
+          ${heldLine(night, rules)}
+          ${ringList(night, run)}
+        </div>
+      </div>
+      <div class="ab-right">
+        <div class="ab-rtitle">${s.lab ? 'Dip check rules' : 'Your alarm rules'} <small>The phone rings when any rule that's ON is true. After it rings, it stays quiet for 30 minutes.</small></div>
+        ${['level', 'fall', 'predict', 'filter'].map(k => ruleCard(s, rules, k, o)).join('')}
+        ${s.lab ? btn('labOff', 'Return to my rules', 'ab-reset ab-labback2', o) : btn('reset', s.confirmReset ? 'Click again to reset to the standard alarm' : 'Reset practice rules', 'ab-reset' + (s.confirmReset ? ' ab-armed' : ''), o) + btn('labOn', 'Dip check (Mission 4)', 'ab-reset ab-labgo', o)}
+      </div>
+    </div>${totals(s, sc, o)}`;
+  }
+  function readyBlock(s) {
+    const ps = GA.score(practice(), s.rules), ok1 = ps.inTime >= GOAL4.inTime, ok2 = ps.missed === 0, ok3 = ps.nothing <= GOAL4.nothing;
+    const row = (ok, txt) => `<span class="${ok ? 'ab-ok' : 'ab-no'}">${ok ? '✓' : '✕'} ${txt}</span>`;
+    let warn = '';
+    if (!ok2) warn = `A practice low got no ring at all, and every medal needs a ring for every low.${s.rules.filter.on ? ' Rule 4 can hold back every rule, even Low level: try a bigger rule 4 number.' : ''}`;
+    else if (!ok1 || !ok3) warn = 'Your practice score isn\'t at the Mission 4 goal yet. Reach it on the practice nights before you spend a try.';
+    return `<div class="ab-ready" data-k="ready"><b>Your practice score now</b>${row(ok1, `${ps.inTime} of ${ps.lowsTotal} in time (5 or more needed)`)}${row(ok2, `${ps.missed} missed (must be 0)`)}${row(ok3, `${ps.nothing} for nothing (12 or fewer)`)}${warn ? `<em>${esc(warn)}</em>` : ''}</div>`;
+  }
+  function viewNew(s, o) {
+    const left = triesLeft(s), np = nameProblem(s.name), same = left > 0 ? sameAsTry(s) : null, can = left > 0 && !np && !same;
+    const nameBox = o.mode === 'video' ? `<span class="ab-namev${o.hover === 'name' ? ' ab-hl' : ''}">${esc(s.name) || '<i>First name or initials</i>'}${o.caret === 'name' ? '<b class="ab-caret"></b>' : ''}</span>`
+      : `<input class="ab-name" data-k="name" maxlength="40" placeholder="First name or initials" aria-describedby="ab-namehelp" value="${esc(s.name)}">`;
+    const rr = s.round > 1 ? `round ${s.round}, ` : '';
+    const runLabel = !left ? 'No tries left' : s.armed === 'run' ? `Click again to use ${rr}try ${TRIES - left + 1} of 3` : `Run ${rr}try ${TRIES - left + 1} of 3`;
+    const pick = s.pick != null && s.tries[s.pick] ? s.pick : s.tries.length - 1;
+    const tries = s.tries.length ? `<div class="ab-tries">${s.tries.map((t, i) => `<button class="ab-try${i === pick ? ' ab-cur' : ''}${o.hover === 'try.' + i ? ' ab-hl' : ''}" data-k="try.${i}" aria-pressed="${i === pick}"><b>${tryLabel(t)}</b><span>${t.inTime} of ${t.lows} in time · ${t.nothing} for nothing</span><i class="ab-m-${t.medal || 'none'}">${t.medal ? MEDAL[t.medal] : '—'}</i></button>`).join('')}</div>` : '';
+    const t = s.tries[pick], nm = !np ? s.name.trim() : '';
+    const link = t && !np ? BASE + GA.shareHash(GA.parseRules(t.code), nm, t.n, roundOf(t)) : '';
+    const share = t ? `<div class="ab-share${o.hover === 'share' ? ' ab-hl' : ''}" data-k="share"><b>Share my rules · ${tryLabel(t)}</b><div class="ab-sharehelp">This link opens ${tryLabel(t)}'s rules and card. The try on your screenshot and this link must match.</div>${link ? `<div class="ab-link">${esc(link)}</div>` : `<div class="ab-link ab-link-off" role="alert">Type your first name or initials in the box on the left. Your link shows here when the name is ready.</div>`}${btn('copy', s.copied ? 'Copied ✓' : `Copy ${tryLabel(t)} link`, 'ab-copy', o, link ? '' : ' disabled')}${btn('replayTry', `▶ Replay ${tryLabel(t)} on Night A`, 'ab-replaytry', o)}${s.copyFail ? `<div class="ab-msg" role="alert">Your browser blocked the copy, so the link is selected. Press Ctrl+C to copy it (⌘ Command+C on a Mac).</div>` : ''}</div>` : '';
+    let hint = '';
+    if (left > 0) hint = np && s.name.trim() ? np : np ? 'Type a name for your card first.' : same ? `These are the same rules as ${tryLabel(same)}, so they'd give the same card. Change something first.` : '';
+    const roundBox = canNewRound(s) ? `<div class="ab-round"><b>No medal after 3 tries. That happens, and it's useful.</b><span>Turn in your best try anyway: click the try with the most lows in time (if tied, the fewest wake-ups for nothing), screenshot its card and copy its link. A reviewer reads your rules and sends you feedback.</span><span>Then start round 2: 3 more tries on the same 20 nights. Your round ${s.round} cards stay in the list, and every card shows its round.</span>${btn('newRound', s.armed === 'round' ? `Click again to start round ${s.round + 1}` : `Start round ${s.round + 1}`, 'ab-run ab-newround' + (s.armed === 'round' ? ' ab-armed' : ''), o)}</div>` : '';
+    return `<div class="ab-new">
+      <div class="ab-newleft">
+        <h2>20 new nights</h2>
+        <p>These are 20 real nights your rules have never seen. Each try runs the rules you have on now over all 20 nights and gives you a score card. You get 3 tries, and every try uses the same 20 nights.</p>
+        ${medalLines()}
+        <label class="ab-lab">Name on your card</label>${nameBox}
+        <div class="ab-namehelp" id="ab-namehelp">Your first name or initials. Anyone you send your link to sees it. Your full name goes only into Submit Work. You can fix it at any time.</div>
+        ${readyBlock(s)}
+        <div class="ab-now">Rules on now: <b>${esc(GA.ruleCode(s.rules) === 'none' ? 'none' : describe(s.rules))}</b></div>
+        ${btn('run', runLabel, 'ab-run' + (s.armed === 'run' ? ' ab-armed' : ''), o, can ? '' : ' disabled')}
+        ${hint ? `<div class="ab-hint" role="alert">${esc(hint)}</div>` : ''}
+        ${roundBox}
+        ${tries}
+      </div>
+      <div class="ab-newright">${t ? scoreCard(t, o, null, nm) + share : `<div class="ab-cardempty">Your score card shows up here after your first try.</div>`}</div>
+    </div>`;
+  }
+  function viewShared(s, o) {
+    const sh = s.shared, sc = GA.score(fresh(), sh.rules), ps = GA.score(practice(), sh.rules);
+    const t = { n: sh.tryNo || 1, round: sh.round || 1, code: GA.ruleCode(sh.rules), name: sh.name, inTime: sc.inTime, lows: sc.lowsTotal, late: sc.late, missed: sc.missed, nothing: sc.nothing, avgWarn: sc.avgWarn, medal: GA.medal(sc), date: '', pIn: ps.inTime, pLows: ps.lowsTotal, pLate: ps.late, pMissed: ps.missed, pNothing: ps.nothing };
+    const A = practice()[0], runA = GA.run(A, sh.rules), rep = o.replay != null ? o.replay : null;
+    const bar = sh.own ? `${esc(tryLabel(t))}: these rules replaying Night A. Your practice rules haven't changed. ${btn('closeShared', 'Back to my score cards', 'ab-open', o)}`
+      : `Someone shared the practice night alarm they built in a challenge. Watch it run on one night, then see how it did on 20 nights it had never seen.${sh.tryNo ? ' (' + esc(tryLabel(t)) + ' of 3.)' : ''} ${btn('closeShared', 'Open my own Alarm Bench', 'ab-open', o)}`;
+    return `<div class="ab-sharedbar">${bar}</div>
+      <div class="ab-sharedgrid"><div class="ab-chartcard"><div class="ab-chead"><b>One night, 10 p.m. to 7 a.m.</b><span>A real recording · ${nightLine(runA).replace(/<[^>]+>/g, '')}</span>${btn('replay', rep != null && rep < 1 ? '■ Stop' : '▶ Replay the night', 'ab-replay', o)}</div>
+      <div class="ab-chartwrap">${chart(A, runA, sh.rules, { replay: rep })}${phone(A, runA, { replay: rep })}</div>
+      <div class="ab-legend"><span><i class="ab-lg ab-r-early"></i>Warned in time</span><span><i class="ab-lg ab-r-late"></i>Late</span><span><i class="ab-lg ab-r-nothing"></i>For nothing</span><span><i class="ab-lg ab-lg-band"></i>Reviewed low</span></div></div>
+      <div class="ab-sharedcard">${scoreCard(t, o, sh, sh.name)}</div></div>`;
+  }
+  function saveBar(s) {
+    if (!s.saveFailed) return '';
+    return `<div class="ab-savebar" role="alert"><b>This browser isn't saving your work.</b> If you reload or close this page, your rules and tries are gone. Keep this tab open, and write your rules down: <code>${esc(describe(s.rules))}</code>${s.tries.length ? ` · your tries so far: ${s.tries.map(t => esc(tryLabel(t) + ' ' + (t.medal ? MEDAL[t.medal] : 'no medal'))).join(', ')}` : ''}</div>`;
+  }
+  function view(s, o) {
+    o = o || {};
+    const tab = (k, label) => `<button class="ab-tab${s.tab === k ? ' ab-cur' : ''}${o.hover === 'tab.' + k ? ' ab-hl' : ''}${o.press === 'tab.' + k ? ' ab-press' : ''}" data-k="tab.${k}">${label}</button>`;
+    const left = triesLeft(s);
+    const body = s.shared ? viewShared(s, o) : s.tab === 'new' ? viewNew(s, o) : viewPractice(s, o);
+    return `<div class="ab-root${o.mode === 'video' ? ' ab-video' : ''}">
+      <header class="ab-top"><span class="ab-logo"><span class="ab-moon"></span><b>Ninebark</b> Health</span><span class="ab-title">Alarm Bench</span>
+        ${s.shared ? '' : `<nav class="ab-tabs">${tab('practice', 'Practice nights')}${tab('new', `20 new nights · ${left} ${left === 1 ? 'try' : 'tries'} left`)}</nav>`}
+        <span class="ab-units">mg/dL · mmol/L</span></header>
+      ${saveBar(s)}${s.notice ? `<div class="ab-notice" role="status">${esc(s.notice)}</div>` : ''}
+      ${body}
+      <footer class="ab-foot">Recordings: BrisT1D-Open Dataset (Sam Gordon James, Miranda Armstrong, Aisling O'Kane, Harry Emerson, Zahraa Abdallah; University of Bristol, 2025), CC BY 4.0, <a href="https://doi.org/10.5523/bris.33z5jc8fa6tob21ptrugzqog08" target="_blank" rel="noopener">doi.org/10.5523/bris.33z5jc8fa6tob21ptrugzqog08</a>. Changed: cut to 10 p.m.–7 a.m., converted to mg/dL, short gaps filled. These are other people's recordings. Ninebark's reviewers marked which dips count as real lows; a sensor's shape alone can't prove what happened. The Alarm Bench never reads or judges your own blood sugar. This is alarm engineering practice, not medical advice. If you or someone at home wears a sensor, keep those alarm settings as they are: a family chooses them with their diabetes care team, the doctors and nurses who help them manage diabetes. Your rules and tries are saved in this browser only.</footer>
+    </div>`;
+  }
+
+  /* ---------- the live page ---------- */
+  const readJSON = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+  function loadAll() {
+    let p = readJSON(KEY_P), t = readJSON(KEY_T);
+    if (!p && !t) { const v1 = readJSON(KEY_V1); if (v1 && v1.v === 1) { p = { rules: v1.rules, night: v1.night, name: v1.name, tab: v1.tab }; t = { round: 1, tries: (v1.tries || []).map(x => Object.assign({ round: 1 }, x)) }; } }
+    const patch = {};
+    if (p) { if (p.rules && GA.parseRules(GA.ruleCode(p.rules))) patch.rules = p.rules; if (p.night) patch.night = p.night; if (typeof p.name === 'string') patch.name = p.name; if (p.tab) patch.tab = p.tab; if (Number.isInteger(p.pick)) patch.pick = p.pick; if (p.used4 === true) patch.used4 = true; }
+    if (t && Array.isArray(t.tries)) { patch.tries = t.tries.map(x => { const y = Object.assign({}, x); delete y.name; return y; }); patch.round = t.round || 1; }   // V3: a try never keeps the name typed when it ran
+    return patch;
+  }
+  function mount(el) {
+    let s = Object.assign(init(), loadAll()); const sh = GA.readHash(location.hash);
+    let raf = null, sched = null;
+    const probe = () => { try { const v = String(Math.random()); localStorage.setItem('alarm-bench-probe', v); const ok = localStorage.getItem('alarm-bench-probe') === v; localStorage.removeItem('alarm-bench-probe'); return ok; } catch (e) { return false; } };
+    const write = (k, obj) => { try { const txt = JSON.stringify(obj); localStorage.setItem(k, txt); if (localStorage.getItem(k) !== txt) throw new Error('read back'); return true; } catch (e) { return false; } };
+    const savePrefs = () => write(KEY_P, { v: 2, rules: s.rules, night: s.night, name: s.name, tab: s.tab, pick: s.pick, used4: s.used4 }) || (s = reduce(s, { type: 'saveFailed' }));
+    const saveTries = () => write(KEY_T, { v: 2, round: s.round, tries: s.tries }) || (s = reduce(s, { type: 'saveFailed' }));
+    if (!probe()) s.saveFailed = true;
+    // replay with a hold on every ring: elapsed ms -> reading k
+    const buildSched = (night, rules) => { const step = REPLAY_MS / 108, rings = new Set(GA.run(night, rules).rings.map(r => r.k)), at = [0]; let t = 0;
+      for (let k = 1; k <= 108; k++) { t += step; at.push(t); if (rings.has(k)) t += RING_HOLD; at.push(t); } return { at, dur: t }; };
+    const kAt = ms => { if (!sched) return 108; const a = sched.at; for (let k = 1; k <= 108; k++) { if (ms < a[2 * k - 1]) return k - 1 + (ms - a[2 * k - 2]) / (a[2 * k - 1] - a[2 * k - 2]); if (ms < a[2 * k]) return k; } return 108; };
+    const curNight = () => s.shared ? practice()[0] : (practice().find(n => n.label === s.night) || practice()[0]);
+    const curRules = () => s.shared ? s.shared.rules : rulesOf(s);
+    const startReplay = (type, extra) => { sched = buildSched(curNight(), curRules()); go(Object.assign({ type, t: performance.now(), dur: sched.dur }, extra || {})); };
+    if (sh) { s.shared = sh; sched = buildSched(practice()[0], sh.rules); s.replayAt = performance.now(); s.replayNow = s.replayAt; s.replayDur = sched.dur; }
+    const opts = () => { const o = {}; if (s.replayAt != null) o.replay = Math.min(1, kAt(s.replayNow - s.replayAt) / 108); return o; };
+    // During a replay only the chart and its button change, so a click on Stop (or anywhere else) never lands on a replaced element.
+    const renderReplay = () => { const tmp = document.createElement('div'); tmp.innerHTML = view(s, opts());
+      const a = el.querySelector('.ab-chartwrap'), b2 = tmp.querySelector('.ab-chartwrap'), ra = el.querySelector('[data-k="replay"]'), rb = tmp.querySelector('[data-k="replay"]');
+      if (!a || !b2) return render(); a.innerHTML = b2.innerHTML; if (ra && rb && ra.textContent !== rb.textContent) ra.textContent = rb.textContent; };
+    const render = () => {
+      const o = opts();
+      const ae = document.activeElement, focus = ae && ae.dataset ? ae.dataset.k : null, pos = focus === 'name' ? ae.selectionStart : null;
+      el.innerHTML = view(s, o);
+      if (focus) { const f = el.querySelector(`[data-k="${focus}"]`); if (f && !f.disabled) { f.focus({ preventScroll: true }); if (pos != null) try { f.setSelectionRange(pos, pos); } catch (e) { /* number */ } } }
+    };
+    const PREFS = new Set(['tab', 'night', 'toggle', 'step', 'set', 'name', 'reset', 'pick']);
+    const go = a => {
+      if (a.type === 'run' || a.type === 'newRound') {   // never write an old set of tries: re-read the saved ones first
+        const t = readJSON(KEY_T);
+        if (t && Array.isArray(t.tries) && (t.tries.length > s.tries.length || (t.round || 1) > s.round)) {
+          s = reduce(s, { type: 'loaded', patch: { tries: t.tries, round: t.round || 1, pick: t.tries.length - 1 } });
+          s = reduce(s, { type: 'notice', text: 'Another tab saved newer tries, so this page now shows them. Check your rules, then click again.' });
+          render(); return;
+        }
+      }
+      const before = s; s = reduce(s, a);
+      if (s.lab && a.type !== 'labOff' && (a.type === 'toggle' || a.type === 'step' || a.type === 'set')) { /* Dip check changes aren't saved */ }
+      else if (PREFS.has(a.type) && (s.rules !== before.rules || s.night !== before.night || s.name !== before.name || s.tab !== before.tab || s.pick !== before.pick)) savePrefs();
+      if (s.tries !== before.tries || s.round !== before.round) { saveTries(); savePrefs(); }
+      else if (s.used4 !== before.used4) savePrefs();   // the rule 4 cutoffs stay in the reading box after a reload
+      render(); if (s.replayAt != null && !raf) loop();
+    };
+    const loop = () => { raf = requestAnimationFrame(() => { raf = null; if (s.replayAt == null) return; s = reduce(s, { type: 'tick', t: performance.now() }); if (s.replayAt != null) { renderReplay(); loop(); } else render(); }); };
+    const refresh = why => {   // newer saved work from another tab
+      const patch = loadAll(), ch = {};
+      if (patch.tries && (patch.tries.length !== s.tries.length || (patch.round || 1) !== s.round)) { ch.tries = patch.tries; ch.round = patch.round || 1; ch.pick = Number.isInteger(patch.pick) ? patch.pick : patch.tries.length - 1; }
+      if (patch.rules && GA.ruleCode(patch.rules) !== GA.ruleCode(s.rules)) ch.rules = patch.rules;
+      if (typeof patch.name === 'string' && patch.name !== s.name && !(document.activeElement && document.activeElement.dataset && document.activeElement.dataset.k === 'name')) ch.name = patch.name;
+      if (Object.keys(ch).length) { s = reduce(s, { type: 'loaded', patch: ch }); if (why) s = reduce(s, { type: 'notice', text: why }); render(); }
+    };
+    window.addEventListener('storage', e => { if (e.key === KEY_P || e.key === KEY_T) refresh('Updated from another Alarm Bench tab.'); });
+    window.addEventListener('focus', () => refresh(''));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(''); });
+    // A number box commits on blur, which re-draws the page between mousedown and mouseup: remember the button pressed so that click still counts.
+    let downK = null;
+    el.addEventListener('pointerdown', e => { const d = e.target.closest && e.target.closest('button[data-k]'); downK = d && !d.disabled ? d.dataset.k : null; });
+    el.addEventListener('click', e => {
+      let b = e.target.closest('[data-k]');
+      if (!b && downK) b = el.querySelector(`button[data-k="${downK}"]`);
+      downK = null;
+      if (!b || b.disabled) return; const k = b.dataset.k;
+      if (k.startsWith('tab.')) go({ type: 'tab', tab: k.slice(4) });
+      else if (k.startsWith('night.')) go({ type: 'night', night: k.slice(6) });
+      else if (k.startsWith('tog.')) go({ type: 'toggle', kind: k.slice(4) });
+      else if (k.startsWith('stepk:')) go({ type: 'stepk', dir: k.endsWith('+') ? 1 : -1 });
+      else if (/:[-+]$/.test(k)) { const [kind, field] = k.slice(0, -2).split('.'); go({ type: 'step', kind, field, dir: k.endsWith('+') ? 1 : -1 }); }
+      else if (k === 'replay') { if (s.replayAt != null) go({ type: 'stopReplay' }); else startReplay('replay'); }
+      else if (k === 'run') { if (s.armed === 'run') go({ type: 'run', date: new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) }); else go({ type: 'arm', what: 'run' }); }
+      else if (k === 'newRound') go({ type: 'newRound' });
+      else if (k.startsWith('try.')) go({ type: 'pick', i: +k.slice(4) });
+      else if (k === 'copy') { const t = el.querySelector('.ab-link:not(.ab-link-off)'); if (!t) return; const txt = t.textContent;
+        const sel = () => { const r = document.createRange(); r.selectNodeContents(el.querySelector('.ab-link')); const g = getSelection(); g.removeAllRanges(); g.addRange(r); };
+        (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => go({ type: 'copied' }), () => { go({ type: 'copyFail' }); sel(); }); }
+      else if (k === 'replayTry') { const pick = s.pick != null && s.tries[s.pick] ? s.pick : s.tries.length - 1; const t = s.tries[pick]; if (!t) return;
+        sched = buildSched(practice()[0], GA.parseRules(t.code)); go({ type: 'replayTry', i: pick, t: performance.now(), dur: sched.dur }); window.scrollTo(0, 0); }
+      else if (k === 'reset') go({ type: 'reset' });
+      else if (k === 'labOn') go({ type: 'labOn' });
+      else if (k === 'labOff') go({ type: 'labOff' });
+      else if (k === 'closeShared') { if (!(s.shared && s.shared.own)) history.replaceState(null, '', location.pathname); go({ type: 'closeShared' }); }
+      else if (k === 'chart') { const svg = b, r = svg.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width * W; go({ type: 'hover', k: clamp(Math.round((fx - PL) / ((W - PL - PR) / 108)), 0, 108) }); }
+    });
+    el.addEventListener('focusin', e => { if (e.target.classList && e.target.classList.contains('ab-num')) setTimeout(() => { try { e.target.select(); } catch (x) { /* */ } }, 0); });
+    el.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.k; if (!k || k === 'name') return; const [kind, field] = k.split('.'); if (GA.LIMITS[kind] && GA.LIMITS[kind][field]) go({ type: 'set', kind, field, value: e.target.value }); });
+    el.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.k === 'name') { s = reduce(s, { type: 'name', name: e.target.value }); savePrefs();
+      const left = triesLeft(s), np = nameProblem(s.name), same = sameAsTry(s), r = el.querySelector('[data-k="run"]');
+      if (r) r.disabled = !(left > 0 && !np && !same);
+      if (s.tries.length) render(); else { const h = el.querySelector('.ab-hint'); if (h) h.textContent = left > 0 ? (np && s.name.trim() ? np : np ? 'Type a name for your card first.' : '') : ''; } } });
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('ab-num')) { e.target.blur(); return; }
+      if (e.target.dataset && e.target.dataset.k === 'chart' && /^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) {
+        e.preventDefault(); const cur = s.hoverK != null ? s.hoverK : 0, d = e.shiftKey ? 12 : 1;
+        go({ type: 'hover', key: true, k: e.key === 'Home' ? 0 : e.key === 'End' ? 108 : clamp(cur + (e.key === 'ArrowRight' ? d : -d), 0, 108) });
+      }
+    });
+    el.addEventListener('mousemove', e => {
+      const svg = e.target.closest && e.target.closest('svg.ab-svg'); if (!svg) return;
+      const r = svg.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width * W, k = clamp(Math.round((fx - PL) / ((W - PL - PR) / 108)), 0, 108);
+      if (k !== s.hoverK) { s = reduce(s, { type: 'hover', k }); if (s.replayAt != null) renderReplay(); else render(); }
+    });
+    window.addEventListener('hashchange', () => { const h = GA.readHash(location.hash); if (h) { s.shared = h; sched = buildSched(practice()[0], h.rules); s.replayAt = performance.now(); s.replayNow = s.replayAt; s.replayDur = sched.dur; render(); loop(); } });
+    render(); if (s.replayAt != null) loop();
+  }
+
+  G.AB = { init, reduce, view, mount, rulesOf, BASE, EXAMPLE, nameProblem, checkNum, TRIES };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>AB.mount(document.getElementById('app'));</script>
+</body>
+</html>
